@@ -197,6 +197,9 @@ body.touch-mode #controls-hint{display:none;}
 /* 触屏控制层：位于 HUD 之上、菜单遮罩（z-index 30）之下 */
 #touch-ui{display:none;position:fixed;inset:0;z-index:8;pointer-events:none;-webkit-user-select:none;user-select:none;}
 body.touch-mode #touch-ui{display:block;}
+/* 触屏模式下禁用所有元素的浏览器手势（滚动/双指缩放/双击放大），防止页面被缩放后摇杆错位 */
+body.touch-mode,body.touch-mode *{touch-action:none;}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #touch-look{position:absolute;inset:0;pointer-events:auto;touch-action:none;}
 /* 左下虚拟摇杆 */
 #touch-joy{position:absolute;left:24px;bottom:24px;width:128px;height:128px;border-radius:50%;pointer-events:auto;touch-action:none;
@@ -2884,6 +2887,8 @@ let joyX = 0;                     // 摇杆水平输入：-1 左 / +1 右
 let joyY = 0;                     // 摇杆垂直输入：-1 前 / +1 后
 let touchSprint = false;          // 摇杆推到底 = 冲刺
 let joyPid = -1;                  // 当前按住摇杆的手指 pointerId（支持多指同时操作）
+let joyStartX = 0;                // 按下摇杆时的坐标（以手指起点为原点计算拖动量，页面即使被缩放也不会错位）
+let joyStartY = 0;
 let lookPid = -1;                 // 当前拖动视角的手指 pointerId
 let lookLX = 0;                   // 上一次视角拖动坐标
 let lookLY = 0;
@@ -2931,12 +2936,10 @@ function capturePointer(el, id) {
 }
 
 // ---- 左下虚拟摇杆：按住拖动 → 移动方向与幅度（推到底冲刺） ----
+// 以手指按下点为原点计算拖动偏移（不用元素坐标），即使浏览器缩放了页面也能正常操作
 function updateJoy(e) {
-  const r = touchJoyEl.getBoundingClientRect();
-  const cx = r.left + r.width / 2;
-  const cy = r.top + r.height / 2;
-  let dx = e.clientX - cx;
-  let dy = e.clientY - cy;
+  let dx = e.clientX - joyStartX;
+  let dy = e.clientY - joyStartY;
   const len = Math.hypot(dx, dy);
   const max = TOUCH_JOY_RADIUS;
   if (len > max) { dx = dx / len * max; dy = dy / len * max; }
@@ -2966,6 +2969,8 @@ touchJoyEl.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   if (joyPid !== -1) return;
   joyPid = e.pointerId;
+  joyStartX = e.clientX;
+  joyStartY = e.clientY;
   capturePointer(touchJoyEl, e.pointerId);
   updateJoy(e);
 });
@@ -3071,6 +3076,46 @@ weaponBarEl.querySelectorAll('.w-slot').forEach(function (slot) {
   });
 });
 
+// ---- 禁止手机浏览器缩放页面（iOS Safari 会忽略 user-scalable=no，必须用 JS 拦截手势） ----
+// 双击放大 / 双指缩放 / 页面拖动全部拦截，否则界面被缩放后摇杆和按钮会错位、点不到
+function blockGesture(e) { e.preventDefault(); }
+document.addEventListener('gesturestart', blockGesture, { passive: false });
+document.addEventListener('gesturechange', blockGesture, { passive: false });
+document.addEventListener('gestureend', blockGesture, { passive: false });
+document.addEventListener('touchstart', function (e) {
+  if (touchEnabled && e.touches.length > 1) e.preventDefault();   // 双指按下 = 准备缩放，拦截
+}, { passive: false });
+document.addEventListener('touchmove', function (e) {
+  if (touchEnabled && e.touches.length > 1) e.preventDefault();   // 双指拖动 = 缩放，拦截
+}, { passive: false });
+let lastTouchEndAt = 0;
+document.addEventListener('touchend', function (e) {
+  if (!touchEnabled) return;
+  const now = Date.now();
+  if (now - lastTouchEndAt <= 350) e.preventDefault();   // 350ms 内第二次抬起 = 双击放大，拦截
+  lastTouchEndAt = now;
+}, { passive: false });
+
+// 触屏点击「开始任务」时尝试进入全屏并锁定横屏（Android Chrome 支持；iOS 不支持时静默忽略）
+// 全屏后没有地址栏，页面最稳定，也不会被浏览器手势误缩放
+function enterTouchFullscreen() {
+  if (!touchEnabled) return;
+  try {
+    const root = document.documentElement;
+    if (root.requestFullscreen && !document.fullscreenElement) {
+      const p = root.requestFullscreen();
+      if (p && p.then) {
+        p.then(function () {
+          if (screen.orientation && screen.orientation.lock) {
+            const lp = screen.orientation.lock('landscape');
+            if (lp && lp.catch) lp.catch(function () {});
+          }
+        }).catch(function () {});
+      }
+    }
+  } catch (e) {}
+}
+
 function requestLock() {
   if (touchEnabled) return;   // 触屏模式：手机浏览器没有鼠标指针锁定，直接跳过
   if (document.pointerLockElement === canvas) return;
@@ -3148,6 +3193,7 @@ document.addEventListener('pointerlockerror', function () {
 
 document.getElementById('play-btn').addEventListener('click', function () {
   sfx.init();
+  enterTouchFullscreen();   // 触屏模式：尝试全屏 + 锁定横屏，避免浏览器地址栏/手势干扰
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
   score = 0;
