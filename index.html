@@ -194,8 +194,8 @@ body.touch-mode .touch-only{display:block !important;}
 body.touch-mode .touch-only.controls-grid{display:grid !important;}
 body.touch-mode .desk-only{display:none !important;}
 body.touch-mode #controls-hint{display:none;}
-/* 触屏控制层：位于 HUD 之上、菜单遮罩（z-index 30）之下 */
-#touch-ui{display:none;position:fixed;inset:0;z-index:8;pointer-events:none;-webkit-user-select:none;user-select:none;}
+/* 触屏控制层：位于 HUD 之上、菜单遮罩（z-index 30）之下；四周留出 iOS 刘海/安全区 */
+#touch-ui{display:none;position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:8;pointer-events:none;-webkit-user-select:none;user-select:none;}
 body.touch-mode #touch-ui{display:block;}
 /* 触屏模式下禁用所有元素的浏览器手势（滚动/双指缩放/双击放大），防止页面被缩放后摇杆错位 */
 body.touch-mode,body.touch-mode *{touch-action:none;}
@@ -363,13 +363,13 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   </div>
   <div id="reload-hint" class="hidden">换弹中</div>
   <div id="weapon-bar" class="hidden">
-    <span class="w-slot" data-w="0"><i>1</i>脉冲步枪</span>
-    <span class="w-slot" data-w="1"><i>2</i>霰弹枪</span>
-    <span class="w-slot" data-w="2"><i>3</i>轨道炮</span>
+    <span class="w-slot" data-w="0"><i>1</i>火麒麟</span>
+    <span class="w-slot" data-w="1"><i>2</i>雷神</span>
+    <span class="w-slot" data-w="2"><i>3</i>毁灭大炮</span>
   </div>
   <div id="ammo-panel">
     <div id="ammo-num">30</div>
-    <div id="ammo-sub">/ ∞ · PULSE RIFLE</div>
+    <div id="ammo-sub">/ ∞ · AK47 · FIRE KIRIN</div>
   </div>
   <div id="controls-hint">WASD 移动 · SPACE 跳跃 · SHIFT 冲刺 · R 换弹 · 左键射击 · Q / 1-3 / 滚轮 切换武器</div>
   <div id="announce"><div id="announce-main"></div><div id="announce-sub"></div></div>
@@ -505,7 +505,7 @@ const FEATURES = {
   bgm: true,              // 5: 程序化电子背景音乐
   boss: true,             // 6: 第 5 关首领「核心守卫」+ 首领血条
   perks: true,            // 6: 关卡之间三选一强化
-  weapons: true,          // 新增: 多武器切换（脉冲步枪 / 霰弹枪 / 轨道炮）；false = 仅脉冲步枪
+  weapons: true,          // 新增: 多武器切换（火麒麟 / 雷神 / 毁灭大炮）；false = 仅火麒麟
   rank: true,             // 新增: 通关结算评级（S / A / B / C + 评分明细）
   touch: true             // 新增: 触屏控制 + 移动端适配（手机/平板自动启用；false = 强制键鼠模式，不显示触控按钮）
 };
@@ -645,7 +645,7 @@ class SFX {
     o.start(t);
     o.stop(t + dur + 0.05);
   }
-  // 开火音效：根据武器不同（pulse 脉冲步枪 / scatter 霰弹枪 / rail 轨道炮）
+  // 开火音效：根据武器不同（pulse 火麒麟 / scatter 雷神 / rail 毁灭大炮，id 保持不变方便兼容）
   shoot(weapon) {
     if (weapon === 'scatter') {
       this.noise(0.26, 'lowpass', 2600, 180, 0.7);
@@ -1074,32 +1074,518 @@ camera.add(gun);
 const gunBase = new THREE.Vector3(0.32, -0.3, -0.55);
 gun.position.copy(gunBase);
 
+// ==================== 枪模外观（程序化平滑 3D 模型，三把武器各有一套独立造型） ====================
+// 设计原型（CF 经典英雄级武器风格，仅作外观致敬；全部由圆柱/球体/胶囊/圆环/轮廓挤出 + 画布贴花拼出，
+// 不用方块堆砌，也不需要任何外部图片文件）：
+//   0 火麒麟   ：暗红圆角机匣 + 金色麒麟首/祥云卷纹 + 熔岩橙红发光纹（火麒麟）
+//   1 雷神     ：银蓝圆角机匣 + 圆柱护木 + 顶部能量核心 + 雷电贴花（M4A1-雷神）
+//   2 毁灭大炮 ：黑红重型狙击炮 + 圆柱瞄准镜 + 红色散热护套 + 巨型制退器 + 熔岩贴花（巴雷特-毁灭）
+// 想改配色：改下面对应材质的 color / emissive；想改造型：在 buildXxx() 里增删 gunMesh/gunCylZ/gunExtrude 等部件
 const gunBodyMat = new THREE.MeshStandardMaterial({ color: 0x1c2636, metalness: 0.5, roughness: 0.35 });
 const gunDarkMat = new THREE.MeshStandardMaterial({ color: 0x0b1018, metalness: 0.4, roughness: 0.55 });
-const gunNeonMat = new THREE.MeshBasicMaterial({ color: 0x39e6ff });
-const gunAccentMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6 });
+const gunNeonMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+const gunAccentMat = new THREE.MeshBasicMaterial({ color: 0xffd23c });
 
-function gunPart(w, h, d, mat, x, y, z, rx, ry, rz) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+// —— 火麒麟材质 ——
+const kirinRedMat = new THREE.MeshStandardMaterial({ color: 0x7a120e, metalness: 0.62, roughness: 0.32, emissive: 0x420704, emissiveIntensity: 0.6 });
+const kirinDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a0b0b, metalness: 0.55, roughness: 0.42 });
+const kirinGoldMat = new THREE.MeshStandardMaterial({ color: 0xdca945, metalness: 0.95, roughness: 0.2, emissive: 0x6b3a08, emissiveIntensity: 0.55 });
+const kirinGlowMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+const kirinCoreMat = new THREE.MeshBasicMaterial({ color: 0xffd23c });
+// —— 雷神材质 ——
+const thunderSilverMat = new THREE.MeshStandardMaterial({ color: 0xcdd9e8, metalness: 0.92, roughness: 0.2 });
+const thunderBlueMat = new THREE.MeshStandardMaterial({ color: 0x1c55ad, metalness: 0.7, roughness: 0.28, emissive: 0x0a2a66, emissiveIntensity: 0.65 });
+const thunderDarkMat = new THREE.MeshStandardMaterial({ color: 0x101a2a, metalness: 0.6, roughness: 0.4 });
+const thunderGlowMat = new THREE.MeshBasicMaterial({ color: 0x6fd8ff });
+const thunderCoreMat = new THREE.MeshBasicMaterial({ color: 0xeafcff });
+// —— 毁灭大炮材质 ——
+const destBlackMat = new THREE.MeshStandardMaterial({ color: 0x171a21, metalness: 0.78, roughness: 0.32 });
+const destRedMat = new THREE.MeshStandardMaterial({ color: 0x6b1016, metalness: 0.62, roughness: 0.28, emissive: 0x3a0407, emissiveIntensity: 0.75 });
+const destGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2a3c });
+const destCoreMat = new THREE.MeshBasicMaterial({ color: 0xff7a2b });
+
+// ---------- 通用"平滑零件"辅助函数 ----------
+const gunRigs = [];            // 三套枪模（下标与 WEAPONS 一致，切换武器时只显示当前那一套）
+function makeGunRig(name) {
+  const g = new THREE.Group();
+  g.name = name;
+  g.visible = false;
+  gun.add(g);
+  gunRigs.push(g);
+  return g;
+}
+// 加任意零件（可选缩放 sx/sy/sz）
+function gunMesh(rig, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) {
+  const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.rotation.set(rx || 0, ry || 0, rz || 0);
-  gun.add(m);
+  if (sx !== undefined) m.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz);
+  rig.add(m);
   return m;
 }
-gunPart(0.11, 0.13, 0.46, gunBodyMat, 0, 0, 0);
-gunPart(0.07, 0.05, 0.5, gunDarkMat, 0, 0.085, -0.04);
-gunPart(0.06, 0.06, 0.34, gunDarkMat, 0, 0.01, -0.36);
-gunPart(0.035, 0.035, 0.12, gunBodyMat, 0, 0.01, -0.5);
-gunPart(0.05, 0.05, 0.03, gunNeonMat, 0, 0.01, -0.575);
-gunPart(0.07, 0.16, 0.09, gunDarkMat, 0, -0.13, 0.12, 0.25);
-gunPart(0.06, 0.14, 0.08, gunBodyMat, 0, -0.12, -0.06, -0.15);
-gunPart(0.005, 0.03, 0.28, gunNeonMat, 0.058, 0, -0.1);
-gunPart(0.005, 0.03, 0.28, gunNeonMat, -0.058, 0, -0.1);
-gunPart(0.02, 0.05, 0.02, gunDarkMat, 0, 0.13, -0.18);
-gunPart(0.03, 0.02, 0.02, gunAccentMat, 0, 0.155, -0.18);
+// 沿枪管方向（-Z 为枪口）的圆管/圆台：rRear 靠后半径，rMuzzle 靠枪口半径，len 长度
+function gunCylZ(rig, rRear, rMuzzle, len, mat, x, y, z, seg) {
+  return gunMesh(rig, new THREE.CylinderGeometry(rRear, rMuzzle, len, seg || 20), mat, x, y, z, Math.PI / 2);
+}
+// 圆球（可缩放成椭球）
+function gunBall(rig, r, mat, x, y, z, sx, sy, sz, seg) {
+  const s = seg || 20;
+  return gunMesh(rig, new THREE.SphereGeometry(r, s, Math.max(8, Math.round(s * 0.6))), mat, x, y, z, 0, 0, 0, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz);
+}
+// 胶囊（默认竖着，适合握把/弹匣；rx 可倾斜）
+function gunCapsule(rig, r, len, mat, x, y, z, rx, ry, rz, sx, sy, sz) {
+  return gunMesh(rig, new THREE.CapsuleGeometry(r, len, 6, 14), mat, x, y, z, rx, ry, rz, sx, sy, sz);
+}
+// 圆角矩形轮廓（Shape 的 X 正方向 = 枪口方向，Y 向上）
+function roundedRectShape(x0, y0, x1, y1, r) {
+  const s = new THREE.Shape();
+  s.moveTo(x0 + r, y0);
+  s.lineTo(x1 - r, y0);
+  s.quadraticCurveTo(x1, y0, x1, y0 + r);
+  s.lineTo(x1, y1 - r);
+  s.quadraticCurveTo(x1, y1, x1 - r, y1);
+  s.lineTo(x0 + r, y1);
+  s.quadraticCurveTo(x0, y1, x0, y1 - r);
+  s.lineTo(x0, y0 + r);
+  s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  return s;
+}
+// 侧面轮廓挤出成带圆角倒角的枪身：shape 画在"前后/上下"平面（+X = 枪口方向），沿左右方向挤出 thickness
+function gunExtrude(rig, shape, thickness, mat, x, y, z, bevel) {
+  const b = bevel === undefined ? 0.006 : bevel;
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 10 });
+  geo.translate(0, 0, -thickness / 2);
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.y = Math.PI / 2;    // 轮廓 +X → 枪口方向(-Z)，挤出厚度 → 枪身左右(X)
+  m.position.set(x, y, z);
+  rig.add(m);
+  return m;
+}
+// 枪身两侧的彩绘贴花（透明画布贴图平面）：side = 1 右侧(+X) / -1 左侧(-X)
+function gunDecal(rig, tex, w, h, x, y, z, side) {
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(x, y, z);
+  m.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+  rig.add(m);
+  return m;
+}
+// 套在沿 Z 轴部件上的圆环（发光环/装饰环），sx/sy 可压成椭圆
+function gunRingZ(rig, r, tube, mat, x, y, z, sx, sy) {
+  const m = gunMesh(rig, new THREE.TorusGeometry(r, tube, 8, 26), mat, x, y, z);
+  if (sx !== undefined) m.scale.set(sx, sy === undefined ? sx : sy, 1);
+  return m;
+}
+
+// ---------- 画布贴花（全部用代码画，不需要图片文件；左 = 枪口方向，上 = 枪身上方） ----------
+function makeGunTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return t;
+}
+// 金色祥云卷纹
+function drawCloudCurl(g, cx, cy, r, flip, lw, col) {
+  g.strokeStyle = col;
+  g.lineWidth = lw;
+  g.lineCap = 'round';
+  const dir = flip ? -1 : 1;
+  g.beginPath();
+  for (let a = 0; a <= 5.4; a += 0.18) {
+    const rr = r * (1 - a / 6.4);
+    const ang = a * dir + (flip ? Math.PI : 0);
+    const x = cx + Math.cos(ang) * rr;
+    const y = cy + Math.sin(ang) * rr * 0.82;
+    if (a === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+}
+// 1) 火麒麟机匣侧纹：熔岩火舌 + 金色祥云卷纹 + 鳞片弧 + 火星
+const kirinSideTex = makeGunTexture(512, 192, function (g, w, h) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 熔岩火舌（橙红发光渐变）
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, 'rgba(255,210,70,0.95)');
+  grad.addColorStop(0.5, 'rgba(255,120,30,0.95)');
+  grad.addColorStop(1, 'rgba(255,64,20,0.9)');
+  g.shadowColor = 'rgba(255,90,20,0.9)';
+  g.shadowBlur = 16;
+  g.strokeStyle = grad;
+  g.lineWidth = 11;
+  g.beginPath();
+  g.moveTo(18, 128);
+  g.bezierCurveTo(90, 50, 175, 152, 255, 88);
+  g.bezierCurveTo(318, 40, 372, 132, 452, 70);
+  g.bezierCurveTo(478, 48, 496, 60, 502, 44);
+  g.stroke();
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(48, 162);
+  g.bezierCurveTo(120, 110, 190, 170, 280, 128);
+  g.bezierCurveTo(340, 100, 400, 152, 470, 112);
+  g.stroke();
+  g.shadowBlur = 0;
+  // 细高光
+  g.strokeStyle = 'rgba(255,236,170,0.85)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(24, 122);
+  g.bezierCurveTo(95, 46, 180, 146, 258, 84);
+  g.bezierCurveTo(320, 38, 374, 127, 452, 66);
+  g.stroke();
+  // 金色祥云卷纹
+  drawCloudCurl(g, 110, 58, 30, false, 6, '#f3c96a');
+  drawCloudCurl(g, 120, 142, 26, true, 6, '#e8b657');
+  drawCloudCurl(g, 330, 46, 24, true, 6, '#f3c96a');
+  drawCloudCurl(g, 338, 148, 28, false, 6, '#e8b657');
+  drawCloudCurl(g, 225, 100, 20, false, 5, '#d9a441');
+  // 金色鳞片小弧（两排）
+  g.strokeStyle = 'rgba(240,196,100,0.8)';
+  g.lineWidth = 3;
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 9; i++) {
+      const cx = 60 + i * 50 + (row ? 25 : 0);
+      const cy = 34 + row * 14;
+      g.beginPath();
+      g.arc(cx, cy, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.stroke();
+    }
+  }
+  // 火星圆点
+  const embers = [[70, 84, 4], [196, 54, 3], [286, 150, 4], [398, 92, 3], [462, 140, 4], [150, 108, 2.5], [430, 34, 3]];
+  for (let i = 0; i < embers.length; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,214,110,0.95)' : 'rgba(255,130,40,0.95)';
+    g.beginPath();
+    g.arc(embers[i][0], embers[i][1], embers[i][2], 0, Math.PI * 2);
+    g.fill();
+  }
+});
+// 2) 雷神机匣侧纹：闪电折线 + 分叉电光 + 科技细线 + 电火花
+const thunderSideTex = makeGunTexture(512, 192, function (g, w, h) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 主闪电
+  const main = [[14, 132], [86, 100], [66, 62], [150, 92], [198, 34], [262, 98], [318, 52], [388, 104], [436, 72], [498, 110]];
+  function poly(pts, color, lw, glow) {
+    g.shadowColor = glow || 'rgba(80,190,255,0.95)';
+    g.shadowBlur = 16;
+    g.strokeStyle = color;
+    g.lineWidth = lw;
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.stroke();
+  }
+  poly(main, 'rgba(150,225,255,0.95)', 8);
+  g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,255,255,0.95)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(main[0][0], main[0][1]);
+  for (let i = 1; i < main.length; i++) g.lineTo(main[i][0], main[i][1]);
+  g.stroke();
+  // 分叉小闪电
+  poly([[150, 92], [176, 122], [158, 142], [196, 164]], 'rgba(150,225,255,0.85)', 4);
+  poly([[262, 98], [238, 132], [258, 150], [230, 176]], 'rgba(150,225,255,0.85)', 4);
+  poly([[388, 104], [410, 136], [392, 156]], 'rgba(150,225,255,0.8)', 4);
+  poly([[198, 34], [232, 16], [246, 36]], 'rgba(180,235,255,0.8)', 3);
+  // 科技细线 + 节点圆点
+  g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(111,216,255,0.45)';
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(30, 168); g.lineTo(190, 168); g.lineTo(214, 152); g.lineTo(470, 152); g.stroke();
+  g.beginPath(); g.moveTo(300, 26); g.lineTo(420, 26); g.lineTo(444, 40); g.lineTo(492, 40); g.stroke();
+  g.fillStyle = 'rgba(160,232,255,0.9)';
+  const nodes = [[30, 168], [470, 152], [300, 26], [492, 40], [110, 40], [356, 140]];
+  for (let i = 0; i < nodes.length; i++) {
+    g.beginPath(); g.arc(nodes[i][0], nodes[i][1], 4, 0, Math.PI * 2); g.fill();
+  }
+  // 电火花点
+  const sparks = [[52, 44, 2.5], [126, 74, 2], [226, 66, 2.5], [286, 40, 2], [342, 128, 2.5], [452, 116, 2], [182, 150, 2]];
+  for (let i = 0; i < sparks.length; i++) {
+    g.fillStyle = 'rgba(210,244,255,0.95)';
+    g.beginPath(); g.arc(sparks[i][0], sparks[i][1], sparks[i][2], 0, Math.PI * 2); g.fill();
+  }
+});
+// 3) 毁灭大炮机匣侧纹：暗红装甲板 + 红色熔岩裂纹 + 熔核热点
+const destSideTex = makeGunTexture(512, 192, function (g, w, h) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 暗红装甲板（半透明红块，露出底下黑色枪身形成分块感）
+  function plate(pts) {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath();
+    g.fillStyle = 'rgba(118,14,22,0.72)';
+    g.fill();
+    g.strokeStyle = 'rgba(210,42,54,0.8)';
+    g.lineWidth = 3;
+    g.stroke();
+  }
+  plate([[16, 30], [170, 22], [196, 60], [180, 162], [24, 168], [10, 100]]);
+  plate([[332, 24], [494, 30], [500, 104], [484, 164], [344, 160], [318, 100]]);
+  plate([[206, 34], [300, 28], [312, 96], [296, 158], [212, 152], [196, 96]]);
+  // 熔岩裂纹（固定伪随机，保证每次打开都一样）
+  let seed = 20261217;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  function crack(x, y, ang, len, lw) {
+    const pts = [[x, y]];
+    let cx = x, cy = y, a2 = ang;
+    const steps = Math.max(3, Math.round(len / 14));
+    for (let i = 0; i < steps; i++) {
+      a2 += (rnd() - 0.5) * 1.3;
+      cx += Math.cos(a2) * 14;
+      cy += Math.sin(a2) * 14;
+      pts.push([cx, cy]);
+    }
+    g.shadowColor = 'rgba(255,42,60,0.95)';
+    g.shadowBlur = 14;
+    g.strokeStyle = 'rgba(255,42,60,0.9)';
+    g.lineWidth = lw;
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.stroke();
+    g.shadowBlur = 4;
+    g.strokeStyle = 'rgba(255,150,60,0.95)';
+    g.lineWidth = Math.max(1.5, lw * 0.45);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(255,236,190,0.95)';
+    g.lineWidth = Math.max(1, lw * 0.2);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    g.lineTo(pts[1][0], pts[1][1]);
+    g.stroke();
+  }
+  // 三个熔核热点向外辐射裂纹
+  const cores = [[256, 96], [140, 110], [410, 92]];
+  for (let i = 0; i < cores.length; i++) {
+    const n = i === 0 ? 6 : 3;
+    for (let k = 0; k < n; k++) {
+      crack(cores[i][0], cores[i][1], (k / n) * Math.PI * 2 + rnd() * 0.8, 46 + rnd() * 30, 6);
+    }
+    g.shadowColor = 'rgba(255,60,40,0.95)';
+    g.shadowBlur = 20;
+    g.fillStyle = 'rgba(255,190,90,0.95)';
+    g.beginPath(); g.arc(cores[i][0], cores[i][1], i === 0 ? 10 : 6, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0;
+  }
+});
+
+// ---------- 0 火麒麟：AK 造型（圆角机匣、圆弧金色机匣盖、圆柱枪管、弯弹匣、麒麟首、祥云熔岩贴花） ----------
+(function buildKirin() {
+  const g = makeGunRig('gunKirin');
+  // 机匣（圆角轮廓挤出）+ 两侧彩绘贴花（熔岩火舌 + 金色祥云 + 鳞片）
+  gunExtrude(g, roundedRectShape(-0.22, -0.06, 0.20, 0.07, 0.025), 0.10, kirinRedMat, 0, 0, 0.02, 0.007);
+  gunDecal(g, kirinSideTex, 0.36, 0.12, 0.060, 0.006, 0.03, 1);
+  gunDecal(g, kirinSideTex, 0.36, 0.12, -0.060, 0.006, 0.03, -1);
+  // 圆弧金色机匣盖（圆柱压扁）+ 散热棱环
+  gunCylZ(g, 0.05, 0.05, 0.30, kirinGoldMat, 0, 0.078, 0.03, 20).scale.set(1, 0.72, 1);
+  const kirinRibs = [0.13, 0.06, -0.01, -0.08];
+  for (let i = 0; i < kirinRibs.length; i++) {
+    gunCylZ(g, 0.052, 0.052, 0.024, kirinGoldMat, 0, 0.078, kirinRibs[i], 20).scale.set(1, 0.72, 1);
+  }
+  // 枪管 + 金色导气管 + 两个导气箍
+  gunCylZ(g, 0.027, 0.022, 0.36, kirinDarkMat, 0, 0.02, -0.41, 18);
+  gunCylZ(g, 0.022, 0.022, 0.26, kirinGoldMat, 0, 0.086, -0.34, 14);
+  gunCylZ(g, 0.03, 0.03, 0.036, kirinGoldMat, 0, 0.052, -0.445, 14);
+  gunCylZ(g, 0.03, 0.03, 0.03, kirinGoldMat, 0, 0.052, -0.23, 14);
+  // 准星（金色小圆柱 + 顶珠）
+  gunMesh(g, new THREE.CylinderGeometry(0.013, 0.019, 0.055, 12), kirinGoldMat, 0, 0.128, -0.54);
+  gunBall(g, 0.013, kirinGoldMat, 0, 0.16, -0.54, 1, 1, 1, 12);
+  // 枪口制退器（金色圆筒 + 熔岩发光环 + 前端金环）
+  gunCylZ(g, 0.037, 0.033, 0.10, kirinGoldMat, 0, 0.02, -0.60, 18);
+  gunCylZ(g, 0.033, 0.033, 0.012, kirinGlowMat, 0, 0.02, -0.655, 18);
+  gunRingZ(g, 0.026, 0.008, kirinGoldMat, 0, 0.02, -0.662);
+  // 金色护木（压扁圆柱）+ 红色下护木 + 两道金环 + 熔岩发光环
+  gunCylZ(g, 0.052, 0.048, 0.21, kirinGoldMat, 0, 0.008, -0.27, 18).scale.set(1, 0.92, 1);
+  gunCylZ(g, 0.038, 0.034, 0.15, kirinRedMat, 0, -0.048, -0.28, 16).scale.set(1, 0.85, 1);
+  gunRingZ(g, 0.053, 0.009, kirinGoldMat, 0, 0.008, -0.17, 1, 0.92);
+  gunRingZ(g, 0.05, 0.009, kirinGoldMat, 0, 0.008, -0.37, 1, 0.92);
+  gunRingZ(g, 0.054, 0.006, kirinGlowMat, 0, 0.008, -0.31, 1, 0.92);
+  // 麒麟首：金色兽首（椭球头骨 + 鼻吻 + 后掠双角 + 发光双眼 + 鬃毛）
+  gunBall(g, 0.056, kirinGoldMat, 0, 0.108, -0.455, 0.95, 0.82, 1.25);
+  gunBall(g, 0.036, kirinGoldMat, 0, 0.082, -0.535, 0.92, 0.62, 1.35);
+  gunBall(g, 0.017, kirinDarkMat, 0, 0.074, -0.578, 1, 0.8, 0.7, 12);
+  gunBall(g, 0.012, kirinCoreMat, 0.031, 0.12, -0.505, 1, 1, 1, 10);
+  gunBall(g, 0.012, kirinCoreMat, -0.031, 0.12, -0.505, 1, 1, 1, 10);
+  gunMesh(g, new THREE.ConeGeometry(0.017, 0.11, 10), kirinGoldMat, 0.036, 0.175, -0.41, 0.95, 0, -0.28);
+  gunMesh(g, new THREE.ConeGeometry(0.017, 0.11, 10), kirinGoldMat, -0.036, 0.175, -0.41, 0.95, 0, 0.28);
+  gunMesh(g, new THREE.ConeGeometry(0.02, 0.085, 10), kirinGoldMat, 0, 0.155, -0.365, 1.75, 0, 0);
+  gunMesh(g, new THREE.ConeGeometry(0.016, 0.07, 10), kirinGoldMat, 0.032, 0.13, -0.365, 1.75, 0, -0.25);
+  gunMesh(g, new THREE.ConeGeometry(0.016, 0.07, 10), kirinGoldMat, -0.032, 0.13, -0.365, 1.75, 0, 0.25);
+  // 弯弹匣（圆环弧段 = 香蕉弹匣）+ 两道熔岩发光箍
+  const kirinMag = new THREE.TorusGeometry(0.26, 0.038, 12, 24, 1.13);
+  kirinMag.rotateZ(-0.31);
+  gunMesh(g, kirinMag, kirinDarkMat, 0, -0.221, 0.28, 0, Math.PI / 2, 0).scale.set(1, 1, 1.12);
+  const kirinBand1 = new THREE.TorusGeometry(0.262, 0.0415, 8, 8, 0.11);
+  kirinBand1.rotateZ(-0.07);
+  gunMesh(g, kirinBand1, kirinGlowMat, 0, -0.221, 0.28, 0, Math.PI / 2, 0).scale.set(1, 1, 1.12);
+  const kirinBand2 = new THREE.TorusGeometry(0.262, 0.0415, 8, 8, 0.11);
+  kirinBand2.rotateZ(0.36);
+  gunMesh(g, kirinBand2, kirinGlowMat, 0, -0.221, 0.28, 0, Math.PI / 2, 0).scale.set(1, 1, 1.12);
+  // 握把（胶囊）+ 扳机护圈 + 扳机
+  gunCapsule(g, 0.032, 0.085, kirinRedMat, 0, -0.125, 0.175, 0.30, 0, 0, 0.95, 1, 1.1);
+  const kirinGuard = new THREE.TorusGeometry(0.038, 0.007, 8, 18, Math.PI);
+  kirinGuard.rotateZ(Math.PI);
+  gunMesh(g, kirinGuard, kirinGoldMat, 0, -0.068, 0.075, 0, Math.PI / 2, 0);
+  gunCapsule(g, 0.006, 0.03, kirinDarkMat, 0, -0.088, 0.065, 0.35, 0, 0);
+  // 枪托（圆角轮廓挤出，暗红）+ 金色托底（扁椭球）+ 金色托脊
+  const kirinStock = new THREE.Shape();
+  kirinStock.moveTo(-0.20, -0.04);
+  kirinStock.quadraticCurveTo(-0.28, -0.05, -0.37, -0.083);
+  kirinStock.quadraticCurveTo(-0.415, -0.095, -0.42, -0.058);
+  kirinStock.lineTo(-0.42, 0.012);
+  kirinStock.quadraticCurveTo(-0.418, 0.048, -0.38, 0.042);
+  kirinStock.quadraticCurveTo(-0.29, 0.03, -0.20, 0.05);
+  kirinStock.lineTo(-0.20, -0.04);
+  gunExtrude(g, kirinStock, 0.062, kirinRedMat, 0, 0, 0.02, 0.009);
+  gunBall(g, 0.04, kirinGoldMat, 0, -0.03, 0.448, 0.82, 1.62, 0.32);
+  gunCylZ(g, 0.012, 0.012, 0.15, kirinGoldMat, 0, 0.052, 0.33, 10);
+  // 后照门小件
+  gunCylZ(g, 0.018, 0.018, 0.028, kirinGoldMat, 0, 0.117, 0.13, 12).scale.set(1, 0.7, 1);
+})();
+
+// ---------- 1 雷神：M4 造型（圆角银蓝机匣、圆柱护木、顶部能量核心、直弹匣、雷电贴花） ----------
+(function buildThunder() {
+  const g = makeGunRig('gunThunder');
+  // 上机匣（银色圆角轮廓）+ 下机匣（蓝色圆角轮廓）+ 两侧雷电贴花
+  gunExtrude(g, roundedRectShape(-0.19, 0.0, 0.17, 0.075, 0.02), 0.086, thunderSilverMat, 0, 0, 0.01, 0.006);
+  gunExtrude(g, roundedRectShape(-0.19, -0.078, 0.105, 0.02, 0.018), 0.08, thunderBlueMat, 0, 0, 0.01, 0.006);
+  gunDecal(g, thunderSideTex, 0.30, 0.115, 0.050, -0.002, 0.01, 1);
+  gunDecal(g, thunderSideTex, 0.30, 0.115, -0.050, -0.002, 0.01, -1);
+  // 顶部导轨（压扁细圆柱）+ 发光条
+  gunCylZ(g, 0.017, 0.017, 0.36, thunderDarkMat, 0, 0.088, -0.05, 12).scale.set(1, 0.55, 1);
+  gunCylZ(g, 0.007, 0.007, 0.30, thunderGlowMat, 0, 0.099, -0.05, 8).scale.set(1, 0.5, 1);
+  // 能量核心：蓝色胶囊仓 + 白蓝发光芯 + 前后光点 + 两个支座
+  gunCapsule(g, 0.03, 0.10, thunderBlueMat, 0, 0.142, 0.0, Math.PI / 2, 0, 0);
+  gunCapsule(g, 0.015, 0.085, thunderCoreMat, 0, 0.172, 0.0, Math.PI / 2, 0, 0);
+  gunBall(g, 0.02, thunderCoreMat, 0, 0.142, -0.085, 1, 1, 1, 12);
+  gunBall(g, 0.02, thunderCoreMat, 0, 0.142, 0.085, 1, 1, 1, 12);
+  gunMesh(g, new THREE.CylinderGeometry(0.015, 0.018, 0.03, 10), thunderSilverMat, 0, 0.112, 0.055);
+  gunMesh(g, new THREE.CylinderGeometry(0.015, 0.018, 0.03, 10), thunderSilverMat, 0, 0.112, -0.055);
+  // 枪管 + 圆柱护木 + 前后锥形连接环
+  gunCylZ(g, 0.02, 0.02, 0.26, thunderSilverMat, 0, 0.035, -0.52, 16);
+  gunCylZ(g, 0.046, 0.042, 0.26, thunderBlueMat, 0, 0.035, -0.30, 18).scale.set(1, 0.94, 1);
+  gunCylZ(g, 0.05, 0.047, 0.03, thunderSilverMat, 0, 0.035, -0.155, 16);
+  gunCylZ(g, 0.043, 0.028, 0.04, thunderSilverMat, 0, 0.035, -0.445, 16);
+  // 护木银色侧导轨 + 两条电光蓝发光纹
+  gunCylZ(g, 0.008, 0.008, 0.20, thunderSilverMat, 0.046, 0.035, -0.30, 8);
+  gunCylZ(g, 0.008, 0.008, 0.20, thunderSilverMat, -0.046, 0.035, -0.30, 8);
+  gunCylZ(g, 0.0045, 0.0045, 0.18, thunderGlowMat, 0.053, 0.062, -0.30, 8);
+  gunCylZ(g, 0.0045, 0.0045, 0.18, thunderGlowMat, -0.053, 0.062, -0.30, 8);
+  gunCylZ(g, 0.0045, 0.0045, 0.13, thunderGlowMat, 0.053, 0.010, -0.30, 8);
+  gunCylZ(g, 0.0045, 0.0045, 0.13, thunderGlowMat, -0.053, 0.010, -0.30, 8);
+  // 护木两道电光环
+  gunRingZ(g, 0.046, 0.006, thunderGlowMat, 0, 0.035, -0.215, 1, 0.94);
+  gunRingZ(g, 0.043, 0.006, thunderGlowMat, 0, 0.035, -0.385, 1, 0.94);
+  // 消焰器（深色圆筒 + 发光环 + 枪口发光芯）
+  gunCylZ(g, 0.028, 0.024, 0.085, thunderDarkMat, 0, 0.035, -0.60, 16);
+  gunCylZ(g, 0.029, 0.029, 0.012, thunderCoreMat, 0, 0.035, -0.61, 16);
+  gunCylZ(g, 0.017, 0.017, 0.012, thunderCoreMat, 0, 0.035, -0.645, 12);
+  // 直弹匣（蓝色胶囊压扁，略前倾）+ 深色底座 + 两道发光环
+  gunCapsule(g, 0.03, 0.10, thunderBlueMat, 0, -0.155, 0.035, 0.10, 0, 0, 1.45, 1, 1.0);
+  gunCapsule(g, 0.0305, 0.012, thunderDarkMat, 0, -0.222, 0.028, 0.10, 0, 0, 1.47, 1, 1.0);
+  const thunderRing1 = new THREE.TorusGeometry(0.031, 0.006, 8, 24);
+  thunderRing1.rotateX(Math.PI / 2);
+  gunMesh(g, thunderRing1, thunderGlowMat, 0, -0.115, 0.039, 0.10, 0, 0, 1.45, 1, 1.0);
+  const thunderRing2 = new THREE.TorusGeometry(0.031, 0.006, 8, 24);
+  thunderRing2.rotateX(Math.PI / 2);
+  gunMesh(g, thunderRing2, thunderGlowMat, 0, -0.205, 0.030, 0.10, 0, 0, 1.45, 1, 1.0);
+  // 握把（胶囊）+ 扳机护圈
+  gunCapsule(g, 0.03, 0.07, thunderDarkMat, 0, -0.135, 0.15, 0.30, 0, 0, 0.95, 1, 1.15);
+  const thunderGuard = new THREE.TorusGeometry(0.036, 0.006, 8, 18, Math.PI);
+  thunderGuard.rotateZ(Math.PI);
+  gunMesh(g, thunderGuard, thunderDarkMat, 0, -0.075, 0.075, 0, Math.PI / 2, 0);
+  // 缓冲管（银色圆管）+ 枪托（蓝色圆角轮廓）+ 银色托底 + 发光条
+  gunCylZ(g, 0.025, 0.025, 0.15, thunderSilverMat, 0, 0.035, 0.225, 16);
+  const thunderStock = new THREE.Shape();
+  thunderStock.moveTo(-0.21, 0.058);
+  thunderStock.lineTo(-0.385, 0.062);
+  thunderStock.quadraticCurveTo(-0.408, 0.058, -0.408, 0.032);
+  thunderStock.lineTo(-0.408, -0.04);
+  thunderStock.quadraticCurveTo(-0.406, -0.068, -0.375, -0.064);
+  thunderStock.lineTo(-0.21, -0.048);
+  thunderStock.lineTo(-0.21, 0.058);
+  gunExtrude(g, thunderStock, 0.056, thunderBlueMat, 0, 0, 0.01, 0.010);
+  gunCapsule(g, 0.03, 0.06, thunderSilverMat, 0, 0.0, 0.432, 0, 0, 0, 0.95, 1, 0.36);
+  gunCylZ(g, 0.006, 0.006, 0.15, thunderGlowMat, 0, 0.072, 0.31, 8);
+})();
+
+// ---------- 2 毁灭大炮：巴雷特式重炮（黑红圆角机匣、圆柱瞄准镜、红色散热护套、巨型制退器、熔岩贴花） ----------
+(function buildDestroyer() {
+  const g = makeGunRig('gunDestroyer');
+  // 重型机匣（圆角轮廓挤出）+ 两侧红黑熔岩贴花
+  gunExtrude(g, roundedRectShape(-0.24, -0.07, 0.22, 0.075, 0.03), 0.115, destBlackMat, 0, 0, 0.05, 0.008);
+  gunDecal(g, destSideTex, 0.38, 0.125, 0.068, 0.004, 0.045, 1);
+  gunDecal(g, destSideTex, 0.38, 0.125, -0.068, 0.004, 0.045, -1);
+  // 瞄准镜：镜筒 + 前后喇叭口 + 红圈目镜 + 旋钮 + 镜环支架
+  gunCylZ(g, 0.036, 0.036, 0.26, destBlackMat, 0, 0.145, -0.02, 20);
+  gunCylZ(g, 0.036, 0.056, 0.075, destBlackMat, 0, 0.145, -0.185, 20);
+  gunCylZ(g, 0.034, 0.034, 0.01, destRedMat, 0, 0.145, -0.226, 20);
+  gunCylZ(g, 0.036, 0.05, 0.07, destBlackMat, 0, 0.145, 0.145, 20);
+  gunCylZ(g, 0.043, 0.043, 0.012, destGlowMat, 0, 0.145, 0.183, 20);
+  gunRingZ(g, 0.048, 0.008, destRedMat, 0, 0.145, 0.178);
+  // 调节旋钮（顶部 + 侧面）
+  gunMesh(g, new THREE.CylinderGeometry(0.02, 0.022, 0.045, 14), destBlackMat, 0, 0.2, -0.02);
+  gunMesh(g, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 14), destRedMat, 0, 0.226, -0.02);
+  gunMesh(g, new THREE.CylinderGeometry(0.02, 0.02, 0.05, 14), destBlackMat, 0.06, 0.145, -0.02, 0, 0, Math.PI / 2);
+  gunBall(g, 0.014, destRedMat, 0.088, 0.145, -0.02, 1, 1, 1, 10);
+  // 镜环 + 支架
+  gunRingZ(g, 0.041, 0.01, destRedMat, 0, 0.145, 0.045);
+  gunRingZ(g, 0.041, 0.01, destRedMat, 0, 0.145, -0.09);
+  gunMesh(g, new THREE.CylinderGeometry(0.018, 0.022, 0.05, 12), destBlackMat, 0, 0.092, 0.045);
+  gunMesh(g, new THREE.CylinderGeometry(0.018, 0.022, 0.05, 12), destBlackMat, 0, 0.092, -0.09);
+  // 红色散热护套（圆台）+ 三道橙色散热发光环 + 两道黑色隔环
+  gunCylZ(g, 0.056, 0.05, 0.26, destRedMat, 0, 0.01, -0.31, 22);
+  gunRingZ(g, 0.053, 0.007, destCoreMat, 0, 0.01, -0.23);
+  gunRingZ(g, 0.051, 0.007, destCoreMat, 0, 0.01, -0.31);
+  gunRingZ(g, 0.049, 0.007, destCoreMat, 0, 0.01, -0.39);
+  gunRingZ(g, 0.056, 0.011, destBlackMat, 0, 0.01, -0.27);
+  gunRingZ(g, 0.054, 0.011, destBlackMat, 0, 0.01, -0.35);
+  // 重型长枪管 + 巨型枪口制退器（粗圆筒 + 两道红色发光环 + 红色前端 + 熔核）
+  gunCylZ(g, 0.036, 0.034, 0.30, destBlackMat, 0, 0.01, -0.55, 20);
+  gunCylZ(g, 0.068, 0.076, 0.14, destBlackMat, 0, 0.01, -0.74, 24);
+  gunRingZ(g, 0.073, 0.008, destGlowMat, 0, 0.01, -0.71);
+  gunRingZ(g, 0.0755, 0.008, destGlowMat, 0, 0.01, -0.77);
+  gunCylZ(g, 0.072, 0.066, 0.018, destRedMat, 0, 0.01, -0.815, 24);
+  gunCylZ(g, 0.044, 0.044, 0.012, destCoreMat, 0, 0.01, -0.822, 20);
+  // 弹匣（黑色胶囊压扁，略前倾）+ 红色发光箍 + 橙色熔核箍
+  gunCapsule(g, 0.045, 0.08, destBlackMat, 0, -0.155, 0.05, 0.06, 0, 0, 1.0, 1, 1.35);
+  const destRing1 = new THREE.TorusGeometry(0.046, 0.006, 8, 24);
+  destRing1.rotateX(Math.PI / 2);
+  gunMesh(g, destRing1, destGlowMat, 0, -0.105, 0.053, 0.06, 0, 0, 1.0, 1, 1.35);
+  const destRing2 = new THREE.TorusGeometry(0.046, 0.006, 8, 24);
+  destRing2.rotateX(Math.PI / 2);
+  gunMesh(g, destRing2, destCoreMat, 0, -0.20, 0.047, 0.06, 0, 0, 1.0, 1, 1.35);
+  // 握把（胶囊）+ 扳机护圈
+  gunCapsule(g, 0.033, 0.08, destBlackMat, 0, -0.13, 0.21, 0.28, 0, 0, 1, 1, 1.15);
+  const destGuard = new THREE.TorusGeometry(0.04, 0.007, 8, 18, Math.PI);
+  destGuard.rotateZ(Math.PI);
+  gunMesh(g, destGuard, destBlackMat, 0, -0.075, 0.115, 0, Math.PI / 2, 0);
+  // 枪托（黑色圆角轮廓）+ 红色贴腮垫（胶囊压扁）+ 红色托底 + 侧面红色发光条
+  gunExtrude(g, roundedRectShape(-0.36, -0.055, -0.21, 0.05, 0.022), 0.075, destBlackMat, 0, 0, 0.05, 0.010);
+  gunCapsule(g, 0.028, 0.10, destRedMat, 0, 0.072, 0.33, Math.PI / 2, 0, 0, 1.05, 1, 1);
+  gunCapsule(g, 0.032, 0.085, destRedMat, 0, 0.0, 0.428, 0, 0, 0, 1.15, 1, 0.42);
+  gunCylZ(g, 0.006, 0.006, 0.13, destGlowMat, 0.047, -0.02, 0.33, 8);
+  gunCylZ(g, 0.006, 0.006, 0.13, destGlowMat, -0.047, -0.02, 0.33, 8);
+  // 红色拉机柄
+  gunMesh(g, new THREE.CylinderGeometry(0.014, 0.014, 0.06, 12), destRedMat, 0.09, 0.045, 0.11, 0, 0, Math.PI / 2);
+  gunBall(g, 0.017, destRedMat, 0.122, 0.045, 0.11, 1, 1, 1, 10);
+})();
 
 const muzzleTip = new THREE.Object3D();
-muzzleTip.position.set(0, 0.01, -0.6);
+muzzleTip.position.set(0, 0.015, -0.67);
 gun.add(muzzleTip);
 
 const muzzleSprite = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1154,7 +1640,8 @@ let state = 'menu';
 let levelIndex = 0;
 let levelState = 'fight';
 // ==================== 武器配置（FEATURES.weapons：按 Q / 滚轮 / 1 2 3 切换武器） ====================
-// 每把武器的字段说明（改数值调手感，关闭 weapons 开关时只用第 1 把脉冲步枪）：
+// 每把武器字段说明（改数值调手感，关闭 weapons 开关时只用第 1 把火麒麟）：
+//   三把武器外观原型：1 火麒麟（AK-47 火麒麟）/ 2 雷神（M4A1-雷神）/ 3 毁灭大炮（巴雷特-毁灭）
 //   name / en    : 中文名 / 英文名（显示在右下角弹药面板）
 //   magBase      : 【弹夹容量】一梭子子弹数（没有「扩容弹夹」强化时的基础值）
 //   magPerk      : 每层「扩容弹夹」强化为这把武器额外增加的弹夹容量
@@ -1166,23 +1653,31 @@ let levelState = 'fight';
 //   pierce       : true = 子弹可穿透多个敌人（轨道炮），false = 只打中第一个目标
 //   recoil       : 每发抬枪幅度（弧度，越大准星越飘）
 //   kick         : 后坐动画强度（枪口上跳 + 枪模后座，越大越猛）
-//   color/accent : 枪身灯带主色 / 点缀色（主色还用于枪口火光、曳光与轨道炮光束）
-//   scale        : 枪模缩放 [宽, 高, 长]（霰弹枪更粗短，轨道炮更细长）
+//   color/accent : 枪身主色 / 点缀色（主色用于武器栏高亮、曳光与光束颜色）
+//   flash        : 枪口火光颜色；flashPower 枪口照亮强度；flashSize 火光大小
+//   light        : 枪身补光颜色（枪旁边那盏小灯）；muzzle 枪口位置（火光/曳光起点）
+//   scale        : 枪模缩放 [宽, 高, 长]（毁灭大炮更粗壮）
 const WEAPONS = [
-  { id: 'pulse', name: '脉冲步枪', en: 'PULSE RIFLE',
+  { id: 'pulse', name: '火麒麟', en: 'AK47 · FIRE KIRIN',
     magBase: MAG, magPerk: 10, fireRate: FIRE_RATE, reload: RELOAD_TIME,
     body: 28, head: 55, pellets: 1, spread: 0, pierce: false,
-    recoil: 0.0045, kick: 0.9, color: '#39e6ff', accent: '#ff2bd6', scale: [1, 1, 1] },
-  { id: 'scatter', name: '霰弹枪', en: 'SCATTER GUN',
+    recoil: 0.0045, kick: 0.9, color: '#ff5a1f', accent: '#ffd23c',
+    flash: '#ff7a1f', flashPower: 2.6, flashSize: 0.40, light: '#ffb27a',
+    muzzle: [0, 0.02, -0.68], scale: [1, 1, 1] },
+  { id: 'scatter', name: '雷神', en: 'M4A1 · THUNDER GOD',
     magBase: 6, magPerk: 2, fireRate: 0.72, reload: 2.0,
     body: 13, head: 20, pellets: 8, spread: 0.062, pierce: false,
-    recoil: 0.016, kick: 1.9, color: '#ffb347', accent: '#ff5b6e', scale: [1.28, 1.18, 0.82] },
-  { id: 'rail', name: '轨道炮', en: 'RAIL CANNON',
+    recoil: 0.016, kick: 1.9, color: '#6fd8ff', accent: '#eafcff',
+    flash: '#9fe8ff', flashPower: 2.9, flashSize: 0.40, light: '#cfeaff',
+    muzzle: [0, 0.035, -0.66], scale: [1, 1, 1] },
+  { id: 'rail', name: '毁灭大炮', en: 'BARRETT · DESTROYER',
     magBase: 4, magPerk: 1, fireRate: 0.85, reload: 2.1,
     body: 150, head: 260, pellets: 1, spread: 0, pierce: true,
-    recoil: 0.024, kick: 2.0, color: '#ff2bd6', accent: '#39e6ff', scale: [0.78, 0.86, 1.5] }
+    recoil: 0.024, kick: 2.0, color: '#ff2a3c', accent: '#ff7a2b',
+    flash: '#ff3b2f', flashPower: 4.2, flashSize: 0.58, light: '#ff8a8a',
+    muzzle: [0, 0.01, -0.84], scale: [1.02, 1.02, 1.0] }
 ];
-let curWeapon = 0;             // 当前武器下标（0 脉冲步枪 / 1 霰弹枪 / 2 轨道炮）
+let curWeapon = 0;             // 当前武器下标（0 火麒麟 / 1 雷神 / 2 毁灭大炮）
 let weaponAmmo = [];           // 每把武器弹夹里剩余子弹（切枪时各自保留，不共用）
 WEAPONS.forEach(function (w) { weaponAmmo.push(w.magBase); });
 let switchT = 0;               // 切枪抬枪动画/延迟计时（>0 时不能开火）
@@ -2085,10 +2580,10 @@ function shoot() {
   muzzleT = 0.06;
   muzzleSprite.visible = true;
   muzzleSprite.material.rotation = Math.random() * Math.PI;
-  // 枪口火光颜色：脉冲步枪保留原来的暖橙色，霰弹枪/轨道炮用各自主题色
-  muzzleSprite.material.color.set(w.id === 'pulse' ? '#ffd08a' : w.color);
-  muzzleLight.color.set(w.id === 'pulse' ? '#ffc76a' : w.color);
-  muzzleLight.intensity = w.id === 'rail' ? 3.6 : w.kick + 1.6;
+  // 枪口火光颜色/亮度：每把武器用各自的 flash / flashPower（见 WEAPONS）
+  muzzleSprite.material.color.set(w.flash || w.color);
+  muzzleLight.color.set(w.flash || w.color);
+  muzzleLight.intensity = w.flashPower || (w.kick + 1.6);
   gunRecoil = Math.min(gunRecoil + w.kick, 2.6);
   recoilPitch += w.recoil;   // 后坐力：每发让准星上抬的幅度（弧度），见 WEAPONS 的 recoil
   shake = Math.min(1, shake + (w.id === 'pulse' ? 0.1 : 0.2));
@@ -2172,12 +2667,19 @@ function refillWeapons() {
   maxAmmo = weaponMax(curWeapon);
   ammo = weaponAmmo[curWeapon];
 }
-// 按当前武器刷新枪模外观（灯带颜色、比例）
+// 按当前武器切换枪模外观（显示对应那套模型、比例、枪口位置、补光颜色）
 function applyWeaponLook() {
   const w = curW();
+  // 基础灯带材质同步主色/点缀色（保留供旧逻辑引用）
   gunNeonMat.color.set(w.color);
   gunAccentMat.color.set(w.accent);
+  for (let i = 0; i < gunRigs.length; i++) gunRigs[i].visible = (i === curWeapon);
   gun.scale.set(w.scale[0], w.scale[1], w.scale[2]);
+  muzzleTip.position.set(w.muzzle[0], w.muzzle[1], w.muzzle[2]);
+  muzzleSprite.position.copy(muzzleTip.position);
+  muzzleSprite.scale.set(w.flashSize, w.flashSize, 1);
+  muzzleLight.position.copy(muzzleTip.position);
+  gunFill.color.set(w.light);
 }
 // 刷新右下角武器切换栏（高亮当前武器、显示各武器主题色）
 function updateWeaponBar() {
@@ -2192,7 +2694,7 @@ function updateWeaponBar() {
     if (i < WEAPONS.length) slots[i].style.setProperty('--wc', WEAPONS[i].color);
   }
 }
-// 切换到第 i 把武器（0 脉冲步枪 / 1 霰弹枪 / 2 轨道炮）：各自弹药独立保存、切枪打断换弹
+// 切换到第 i 把武器（0 火麒麟 / 1 雷神 / 2 毁灭大炮）：各自弹药独立保存、切枪打断换弹
 function switchWeapon(i) {
   if (!FEATURES.weapons || state !== 'playing') return;
   if (i === curWeapon || i < 0 || i >= WEAPONS.length) return;
@@ -2273,6 +2775,18 @@ function updateWeapon(dt) {
     swayTX * 1.4,
     swayTX * 1.1
   );
+  // 枪模发光纹路呼吸/闪烁动画（只改发光材质的颜色亮度，几乎不占性能）
+  const gt = clock.elapsedTime;
+  const kirinPulse = 0.78 + 0.22 * Math.sin(gt * 6.0);
+  kirinGlowMat.color.setRGB(1.0 * kirinPulse, 0.353 * kirinPulse, 0.122 * kirinPulse);
+  const bolt = 0.62 + 0.38 * Math.abs(Math.sin(gt * 19.0) * Math.sin(gt * 7.3));
+  thunderGlowMat.color.setRGB(0.435 * bolt, 0.847 * bolt, 1.0 * bolt);
+  const boltCore = 0.72 + 0.28 * bolt;
+  thunderCoreMat.color.setRGB(0.918 * boltCore, 0.988 * boltCore, 1.0 * boltCore);
+  const destPulse = 0.8 + 0.2 * Math.sin(gt * 3.2);
+  destGlowMat.color.setRGB(1.0 * destPulse, 0.165 * destPulse, 0.235 * destPulse);
+  const corePulse = 0.82 + 0.18 * Math.sin(gt * 5.1 + 1.0);
+  destCoreMat.color.setRGB(1.0 * corePulse, 0.478 * corePulse, 0.169 * corePulse);
 }
 
 function updatePlayer(dt) {
@@ -2395,7 +2909,7 @@ function enterPortal() {
   setTimeout(function () {
     if (FEATURES.perks) {
       // 关闭指针锁定并弹出「三选一强化」界面（黑色渐隐层保持到选择完成）
-      document.exitPointerLock();
+      releasePointerLock();
       showPerkScreen();
     } else {
       beginLevel(levelIndex + 1, true, true);
@@ -2468,7 +2982,7 @@ function beginLevel(i, heal, fromTransition) {
 
 function victory() {
   state = 'victory';
-  document.exitPointerLock();
+  releasePointerLock();
   music.stop();
   mouseDown = false;
   fadeEl.classList.remove('on');
@@ -2538,7 +3052,7 @@ function showRating(secs, accFrac) {
 
 function gameOver() {
   state = 'gameover';
-  document.exitPointerLock();
+  releasePointerLock();
   music.stop();
   mouseDown = false;
   $('final-score').textContent = String(score);
@@ -2571,7 +3085,7 @@ function updateAmmoHUD() {
     const w = curW();
     setText(ammoSub, w.name + ' · ' + w.en);
   } else {
-    setText(ammoSub, '/ ∞ · PULSE RIFLE');
+    setText(ammoSub, '/ ∞ · AK47 · FIRE KIRIN');
   }
 }
 
@@ -2783,7 +3297,7 @@ function resetPlayerMods() {
   playerMods.lifesteal = 0;
   maxHealth = 100;
   for (const k in perkCounts) delete perkCounts[k];
-  curWeapon = 0;          // 回到默认武器（脉冲步枪）
+  curWeapon = 0;          // 回到默认武器（火麒麟）
   refillWeapons();        // 所有武器弹夹补满，同步 maxAmmo / ammo
   applyWeaponLook();
   updateWeaponBar();
@@ -3068,32 +3582,42 @@ touchPauseEl.addEventListener('pointerdown', function (e) {
 });
 
 // 触屏模式下点击右下角武器栏直接切换武器（桌面模式该栏保持不可点击）
+// 用 pointerdown 而非 click：iOS Safari 在游戏中会拦截 touch 默认行为，click 可能不触发
 weaponBarEl.querySelectorAll('.w-slot').forEach(function (slot) {
-  slot.addEventListener('click', function () {
+  slot.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
     if (!touchEnabled || state !== 'playing') return;
     sfx.init();
     switchWeapon(parseInt(slot.getAttribute('data-w'), 10));
   });
 });
 
-// ---- 禁止手机浏览器缩放页面（iOS Safari 会忽略 user-scalable=no，必须用 JS 拦截手势） ----
+// ---- 禁止手机浏览器缩放页面（iOS Safari 会忽略 user-scalable=no，必须用 JS 拦截触摸手势） ----
 // 双击放大 / 双指缩放 / 页面拖动全部拦截，否则界面被缩放后摇杆和按钮会错位、点不到
+// 说明：游戏中（state === 'playing'）直接拦截所有 touchstart/touchmove 的默认行为，
+//       这是 iOS Safari 唯一可靠的阻止缩放方式；菜单界面仍保留正常点击
 function blockGesture(e) { e.preventDefault(); }
 document.addEventListener('gesturestart', blockGesture, { passive: false });
 document.addEventListener('gesturechange', blockGesture, { passive: false });
 document.addEventListener('gestureend', blockGesture, { passive: false });
 document.addEventListener('touchstart', function (e) {
-  if (touchEnabled && e.touches.length > 1) e.preventDefault();   // 双指按下 = 准备缩放，拦截
+  if (!touchEnabled) return;
+  if (e.touches.length > 1 || state === 'playing') e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', function (e) {
-  if (touchEnabled && e.touches.length > 1) e.preventDefault();   // 双指拖动 = 缩放，拦截
+  if (!touchEnabled) return;
+  if (e.touches.length > 1 || state === 'playing') e.preventDefault();
 }, { passive: false });
 let lastTouchEndAt = 0;
 document.addEventListener('touchend', function (e) {
   if (!touchEnabled) return;
   const now = Date.now();
-  if (now - lastTouchEndAt <= 350) e.preventDefault();   // 350ms 内第二次抬起 = 双击放大，拦截
+  // 游戏内拦截所有抬起 + 350ms 内的第二次抬起（双击放大），菜单只拦双击
+  if (state === 'playing' || now - lastTouchEndAt <= 350) e.preventDefault();
   lastTouchEndAt = now;
+}, { passive: false });
+document.addEventListener('dblclick', function (e) {
+  if (touchEnabled) e.preventDefault();
 }, { passive: false });
 
 // 触屏点击「开始任务」时尝试进入全屏并锁定横屏（Android Chrome 支持；iOS 不支持时静默忽略）
@@ -3113,6 +3637,14 @@ function enterTouchFullscreen() {
         }).catch(function () {});
       }
     }
+  } catch (e) {}
+}
+
+// 安全释放鼠标指针锁定：iOS Safari 不支持 Pointer Lock（document.exitPointerLock 可能不存在），
+// 直接调用会抛异常并中断后面的界面显示（例如过关门后一直黑屏），所以统一走这个函数
+function releasePointerLock() {
+  try {
+    if (document.exitPointerLock) document.exitPointerLock();
   } catch (e) {}
 }
 
