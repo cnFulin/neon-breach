@@ -220,6 +220,9 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #touch-reload{right:302px;bottom:14px;width:62px;height:62px;font-size:13px;letter-spacing:1px;}
 #touch-pause{left:20px;bottom:164px;width:46px;height:46px;font-size:14px;letter-spacing:0;border-radius:12px;}
 /* 触屏模式下右下角武器栏可以直接点击切换武器（加大触控面积，并上移到开火按钮上方避免遮挡） */
+/* 关键：HUD 必须抬到全屏触摸层（#touch-ui, z-index 8）之上，否则武器栏点击会被 #touch-look 全屏层挡住；
+   #hud 自身 pointer-events:none，只放行 .w-slot，不会影响开火/摇杆等按钮 */
+body.touch-mode #hud{z-index:9;}
 .touch-mode #weapon-bar{bottom:110px;}
 .touch-mode .w-slot{pointer-events:auto;cursor:pointer;padding:7px 10px;font-size:11px;}
 /* 竖屏提示：触屏模式 + 竖屏时盖住全屏，提示横屏游玩 */
@@ -853,9 +856,18 @@ try {
   document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#9fd8ee;font:16px/1.8 sans-serif;text-align:center;padding:40px;">无法初始化 WebGL。请使用支持 WebGL 的现代浏览器。</div>';
   throw err;
 }
+// iOS Safari 横竖屏切换 / 地址栏收起时 innerWidth/innerHeight 会滞后，画布只铺一部分就会露出黑边（右侧黑屏）。
+// 统一用 visualViewport / documentElement 的尺寸，并让 three 不要改写画布内联宽高（画布由 CSS 100% 铺满）。
+function viewportSize() {
+  const vv = window.visualViewport;
+  const w = Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 1);
+  const h = Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 1);
+  return [Math.max(1, w), Math.max(1, h)];
+}
+const INIT_VP = viewportSize();
 // 触屏 / 移动端性能：像素比上限降到 1.5（桌面为 2），并关闭实时阴影省电（具体开关见 setTouchMode）
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchEnabled ? 1.5 : 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(INIT_VP[0], INIT_VP[1], false);
 renderer.shadowMap.enabled = !touchEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -866,9 +878,18 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04060d);
 scene.fog = new THREE.Fog(0x04060d, 36, 100);
 
-const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.05, 400);
+const camera = new THREE.PerspectiveCamera(76, INIT_VP[0] / INIT_VP[1], 0.05, 400);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
+
+// 刷新画布尺寸 / 相机宽高比（横屏、转屏、地址栏收起后都会调用；第三个参数 false = 不改画布内联样式）
+function resizeGame() {
+  const s = viewportSize();
+  camera.aspect = s[0] / s[1];
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchEnabled ? 1.5 : 2));
+  renderer.setSize(s[0], s[1], false);
+}
 
 scene.add(new THREE.HemisphereLight(0x93b3ff, 0x0a0a16, 0.58));
 const sun = new THREE.DirectionalLight(0xc7dcff, 0.95);
@@ -3426,7 +3447,7 @@ function setTouchMode(on) {
     renderer.shadowMap.enabled = !touchEnabled;
     renderer.shadowMap.needsUpdate = true;
     if (sun) sun.castShadow = !touchEnabled;
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    resizeGame();
   }
 }
 
@@ -3820,11 +3841,22 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && state === 'playing') pauseGame();
 });
 
-window.addEventListener('resize', function () {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+// iOS：转屏 / 地址栏收起后尺寸更新有延迟，多点兜底刷新，避免画布只铺一半（右侧黑屏）
+window.addEventListener('resize', resizeGame);
+window.addEventListener('orientationchange', function () {
+  setTimeout(resizeGame, 50);
+  setTimeout(resizeGame, 300);
+  setTimeout(resizeGame, 800);
 });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resizeGame);
+  window.visualViewport.addEventListener('scroll', resizeGame);
+}
+if (window.screen && screen.orientation && screen.orientation.addEventListener) {
+  screen.orientation.addEventListener('change', function () { setTimeout(resizeGame, 60); });
+}
+setTimeout(resizeGame, 500);
+setTimeout(resizeGame, 1500);
 
 // 难度按钮绑定（FEATURES.difficulty 关闭时隐藏整行，固定为普通难度）
 if (FEATURES.difficulty) {
