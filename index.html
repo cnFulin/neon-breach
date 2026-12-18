@@ -306,6 +306,26 @@ body.touch-mode #hud{z-index:9;}
   #rank-en{font-size:8px;letter-spacing:2px;}
   #rank-factors{font-size:10px;margin-top:4px;line-height:1.55;}
 }
+/* ---- 割草强化：局内升级能量条 / 连杀进度条 / 命中反馈 / 触屏自动开火 ---- */
+#xp-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
+#xp-lv{font-family:var(--num-font);font-size:9px;letter-spacing:1.5px;color:#ffd75e;white-space:nowrap;text-shadow:0 0 8px rgba(255,215,94,.5);}
+#xp-bar{flex:1;height:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,215,94,.22);overflow:hidden;}
+#xp-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffb347,#ffd75e,#fff3b0);box-shadow:0 0 8px rgba(255,215,94,.7);transition:width .15s ease;}
+#streak-bar{position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);width:140px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;}
+#streak-track{width:100%;height:3px;background:rgba(255,255,255,.1);border:1px solid rgba(57,230,255,.2);overflow:hidden;}
+#streak-fill{height:100%;width:0%;background:linear-gradient(90deg,#39e6ff,#8ff7ff);box-shadow:0 0 8px rgba(57,230,255,.8);}
+#streak-fill.hot{background:linear-gradient(90deg,#ffb347,#ffd75e);box-shadow:0 0 8px rgba(255,215,94,.85);}
+#streak-fill.boost{background:linear-gradient(90deg,#ff5b6e,#ffd75e);box-shadow:0 0 10px rgba(255,120,90,.9);}
+#streak-label{font-family:var(--num-font);font-size:10px;letter-spacing:2px;color:#bfefff;text-shadow:0 0 8px rgba(57,230,255,.6);white-space:nowrap;}
+#crosshair.hit .ch-line{background:#fff;box-shadow:0 0 12px rgba(255,255,255,1);}
+#crosshair.hit .ch-dot{background:#ffd75e;box-shadow:0 0 10px rgba(255,215,94,1);}
+body.touch-mode .diff-row.touch-only{display:flex !important;}
+@media (max-height: 520px), (max-width: 900px){
+  #xp-row{margin-top:3px;gap:4px;}
+  #xp-lv{font-size:8px;letter-spacing:1px;}
+  #streak-bar{top:calc(50% + 34px);width:116px;}
+  #streak-label{font-size:8px;letter-spacing:1.5px;}
+}
 </style>
 </head>
 <body>
@@ -317,6 +337,7 @@ body.touch-mode #hud{z-index:9;}
     <div class="panel" id="health-panel">
       <div class="panel-head"><span>INTEGRITY</span><span id="health-num">100</span></div>
       <div id="health-bar"><div id="health-fill"></div></div>
+      <div id="xp-row"><span id="xp-lv">LV 1</span><div id="xp-bar"><div id="xp-fill"></div></div></div>
       <div id="perk-list" class="hidden"></div>
     </div>
     <div class="panel" id="sector-panel">
@@ -360,6 +381,7 @@ body.touch-mode #hud{z-index:9;}
     <div id="killpop-text"><b id="killpop-title">击杀</b><span id="killpop-sub">KILL · +100</span></div>
   </div>
   <div id="streak"><div id="streak-main"></div><div id="streak-sub"></div></div>
+  <div id="streak-bar" class="hidden"><div id="streak-track"><div id="streak-fill"></div></div><span id="streak-label"></span></div>
   <div id="boss-bar" class="hidden">
     <div id="boss-bar-head"><span class="boss-name">核心守卫 · CORE WARDEN</span><span id="boss-hp-text">0 / 0</span></div>
     <div id="boss-bar-track"><div id="boss-bar-fill"></div></div>
@@ -423,6 +445,15 @@ body.touch-mode #hud{z-index:9;}
       <button class="diff-btn sel" data-diff="normal">普通</button>
       <button class="diff-btn" data-diff="hard">困难</button>
     </div>
+    <div id="mode-row" class="diff-row">
+      <span class="diff-label">模式</span>
+      <button class="diff-btn sel" data-mode="campaign" type="button">战役 5 关</button>
+      <button class="diff-btn" data-mode="endless" type="button">无尽模式</button>
+    </div>
+    <div id="autofire-row" class="diff-row touch-only">
+      <span class="diff-label">触屏辅助</span>
+      <button id="autofire-btn" class="diff-btn" type="button">自动开火：关</button>
+    </div>
     <button id="play-btn" class="neon-btn">开始任务</button>
     <div class="footnote desk-only">开始后将锁定鼠标指针 · 建议使用桌面浏览器</div>
     <div class="footnote touch-only">触屏模式 · 建议横屏并全屏游玩</div>
@@ -431,9 +462,9 @@ body.touch-mode #hud{z-index:9;}
 
 <div id="perk-screen" class="overlay hidden">
   <div class="perk-box">
-    <div class="kicker">UPGRADE // NEXT SECTOR <b id="perk-next">02</b></div>
-    <h2>选择一项强化</h2>
-    <div class="tagline">为下一区块挑选一件强化模块，效果对本局后续战斗持续生效。点击卡片或按 1 / 2 / 3 选择。</div>
+    <div class="kicker"><span id="perk-kicker">UPGRADE // NEXT SECTOR</span> <b id="perk-next">02</b></div>
+    <h2 id="perk-title">选择一项强化</h2>
+    <div class="tagline" id="perk-desc">为下一区块挑选一件强化模块，效果对本局后续战斗持续生效。点击卡片或按 1 / 2 / 3 选择。</div>
     <div id="perk-cards"></div>
   </div>
 </div>
@@ -510,7 +541,18 @@ const FEATURES = {
   perks: true,            // 6: 关卡之间三选一强化
   weapons: true,          // 新增: 多武器切换（火麒麟 / 雷神 / 毁灭大炮）；false = 仅火麒麟
   rank: true,             // 新增: 通关结算评级（S / A / B / C + 评分明细）
-  touch: true             // 新增: 触屏控制 + 移动端适配（手机/平板自动启用；false = 强制键鼠模式，不显示触控按钮）
+  touch: true,            // 新增: 触屏控制 + 移动端适配（手机/平板自动启用；false = 强制键鼠模式，不显示触控按钮）
+  levelUp: true,          // 割草: 局内击杀充能 → 满条弹出三选一强化（无需等到过关）
+  streakReward: true,     // 割草: 连杀奖励（5 连回血 / 10 连火力超频 8 秒）+ 准星下方连杀进度条
+  drops: true,            // 割草: 弹药箱 / 超载核心掉落 + 4.5 米掉落物磁吸
+  barrels: true,          // 割草: 可破坏爆炸桶（被子弹引爆，范围内连锁爆炸）
+  waveBurst: true,        // 割草: 波次节奏（安静期 → 集中爆发刷怪 + 出生预警光圈）
+  aimAssist: true,        // 割草: 辅助瞄准（准星小锥形范围内轻微吸附最近敌人）
+  elites: true,           // 割草: 精英怪（金色强化怪，血厚速快，必掉补给）
+  hitstop: true,          // 割草: 重击顿帧 + 命中音效/准星闪白
+  endless: true,          // 割草: 无尽模式（开局可选；通关 5 关后继续生成递增关卡）
+  perfOpt: true,          // 割草: 性能优化（伤害飘字/火花对象池、移动端粒子减半、动态像素比、小地图节流）
+  autoFire: true          // 割草: 触屏自动开火开关（准星锥形内有敌人时自动射击）
 };
 
 // ==================== 触屏检测（FEATURES.touch：手机 / 平板自动进入触屏模式，桌面浏览器保持键鼠模式） ====================
@@ -527,6 +569,33 @@ let touchEnabled = FEATURES.touch && (detectTouchDevice() || location.hash === '
 
 // 连杀判定窗口（秒）：两次击杀间隔不超过该秒数才累计连杀（FEATURES.combatFeedback）
 const STREAK_WINDOW = 3.0;
+// ---- 割草玩法数值（改这里调手感） ----
+const STREAK_HEAL = 12;             // 每 5 连杀回复生命
+const STREAK_BOOST_AT = 10;         // 每 10 连杀触发一次「火力超频」
+const STREAK_BOOST_TIME = 8;        // 火力超频持续秒数
+const STREAK_BOOST_RATE = 0.78;     // 火力超频期间射击间隔倍率（0.78 ≈ 射速 +28%）
+const XP_BASE = 100;                // 局内升级所需能量（LV1 → LV2）
+const XP_STEP = 70;                 // 每升一级，下一级所需能量 +70
+const ENERGY_KILL = { chaser: 14, spitter: 20, heavy: 45, boss: 160, elite: 9 };   // 击杀获得的充能
+const PICKUP_POWER_TIME = 10;       // 「超载核心」持续秒数
+const PICKUP_POWER_DMG = 1.5;       // 超载期间伤害倍率
+const PICKUP_POWER_RATE = 0.8;      // 超载期间射击间隔倍率（0.8 = 射速 +25%）
+const PICKUP_MAGNET_R = 4.5;        // 掉落物磁吸半径（米）
+const PICKUP_MAGNET_SPEED = 9;      // 掉落物飞向玩家的速度（米/秒）
+const BARREL_RADIUS = 5.2;          // 爆炸桶伤害半径（米）
+const BARREL_DMG = 160;             // 爆炸桶中心伤害（随距离衰减）
+const BARREL_PLAYER_DMG = 24;       // 爆炸桶对玩家自身的最高伤害（距离衰减，最低 6）
+const AIM_ASSIST_CONE = 0.075;      // 辅助瞄准锥形半角（弧度，约 4.3°）
+const AIM_ASSIST_RANGE = 45;        // 辅助瞄准最远距离（米）
+const AIM_ASSIST_PULL = 0.5;        // 弹道向敌人拉近的比例（0 = 关闭，1 = 完全锁定）
+const ELITE_CHANCE = 0.09;          // 普通敌人出生时成为精英的概率
+const ELITE_MAX_ALIVE = 2;          // 同屏精英怪上限
+const ELITE_HP_MUL = 2.6;           // 精英血量倍率
+const ELITE_SCALE = 1.3;            // 精英体型倍率
+const ELITE_SPEED_MUL = 1.15;       // 精英移速倍率
+const ELITE_SCORE_MUL = 3;          // 精英击杀得分倍率
+const WAVE_INTERVAL = 1.9;          // 两波爆发之间的最短间隔（秒）
+const WAVE_TRIGGER_FRAC = 0.35;     // 同屏敌人降到 maxAlive × 该比例以下时触发下一波
 
 // ==================== 全局手感 / 数值总开关（改这里最方便） ====================
 const ARENA = 24;          // 场地半径（米）：可活动范围为 -ARENA ~ +ARENA，改大=地图更宽敞
@@ -574,6 +643,18 @@ const dmgLayerEl = $('dmg-layer');
 const streakEl = $('streak');
 const streakMain = $('streak-main');
 const streakSub = $('streak-sub');
+const streakBarEl = $('streak-bar');
+const streakFill = $('streak-fill');
+const streakLabel = $('streak-label');
+const xpRowEl = $('xp-row');
+const xpLvEl = $('xp-lv');
+const xpFillEl = $('xp-fill');
+const perkKickerEl = $('perk-kicker');
+const perkTitleEl = $('perk-title');
+const perkDescEl = $('perk-desc');
+const modeRowEl = $('mode-row');
+const autofireBtn = $('autofire-btn');
+const autofireRowEl = $('autofire-row');
 const bossBarEl = $('boss-bar');
 const bossBarFill = $('boss-bar-fill');
 const bossHpText = $('boss-hp-text');
@@ -688,6 +769,23 @@ class SFX {
     this.noise(0.05, 'highpass', 1800, 2800, 0.16, 1.15);
   }
   pickup() { this.tone(620, 1240, 0.18, 0.14, 'sine'); }
+  // 爆炸桶爆炸：低频轰鸣 + 噪声爆裂
+  explode() {
+    this.noise(0.5, 'lowpass', 1300, 60, 0.8);
+    this.tone(95, 28, 0.5, 0.55, 'sine');
+    this.noise(0.16, 'highpass', 900, 220, 0.2, 0.01);
+  }
+  // 局内升级：三声上行提示音
+  levelUp() {
+    this.tone(523, 523, 0.11, 0.14, 'triangle', 0);
+    this.tone(659, 659, 0.11, 0.14, 'triangle', 0.09);
+    this.tone(784, 1046, 0.3, 0.16, 'triangle', 0.18);
+  }
+  // 增益生效（火力超频 / 超载核心）
+  boost() {
+    this.tone(320, 980, 0.25, 0.16, 'sawtooth');
+    this.tone(640, 1600, 0.22, 0.1, 'sine', 0.05);
+  }
   portalOn() {
     this.tone(300, 600, 0.3, 0.18, 'sawtooth');
     this.tone(600, 1200, 0.4, 0.12, 'sine', 0.1);
@@ -882,12 +980,17 @@ const camera = new THREE.PerspectiveCamera(76, INIT_VP[0] / INIT_VP[1], 0.05, 40
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
+// 当前渲染像素比 = 设备像素比（移动端上限 1.5 / 桌面 2）× 动态缩放系数 dprScale（卡顿时自动降低，见 animate）
+function targetPixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, touchEnabled ? 1.5 : 2) * dprScale;
+}
+
 // 刷新画布尺寸 / 相机宽高比（横屏、转屏、地址栏收起后都会调用；第三个参数 false = 不改画布内联样式）
 function resizeGame() {
   const s = viewportSize();
   camera.aspect = s[0] / s[1];
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchEnabled ? 1.5 : 2));
+  renderer.setPixelRatio(targetPixelRatio());
   renderer.setSize(s[0], s[1], false);
 }
 
@@ -987,6 +1090,7 @@ function comp(chasers, spitters, heavies, boss) {
 //   portal   : 清场后传送门出现的坐标 { x, z }（范围 -24~24；玩家出生点固定为 (0, 21)）
 //   enemies  : 本关敌人总数与构成，见 comp()
 //   crates   : 掩体/箱子列表，x,z 为中心点坐标，w/d/h 分别为 X 长 / Z 宽 / 高（米）
+//   barrels  : 爆炸桶位置列表 [x, z]（FEATURES.barrels 控制是否生成；可被子弹引爆，连锁范围伤害）
 //
 // ---------- 如何修改"怪物数量"（看这里就够） ----------
 // 1) 改某一关的总数/兵种搭配：改该关的 enemies: comp(近战, 远程, 重装, 首领) 里的 4 个数字
@@ -1005,6 +1109,7 @@ const LEVELS = [
     maxAlive: 5,                 // 同屏最多 5 只（本关共 6 只，排队 1 只；改大=开场同时出现更多）
     portal: { x: 0, z: 0 },
     enemies: comp(6, 0, 0),      // 第 1 关敌人总数：6 近战 / 0 远程 / 0 重装（改这 3 个数字即可增减）
+    barrels: [[-4, 0], [4, 0], [-14, -10], [14, -10], [0, -5]],
     crates: [
       { x: -8, z: -7, w: 3, d: 3, h: 2.2 },
       { x: 8, z: -7, w: 3, d: 3, h: 2.2 },
@@ -1021,6 +1126,7 @@ const LEVELS = [
     maxAlive: 6,                 // 同屏最多 6 只（本关共 8 只，排队 2 只）
     portal: { x: -17, z: -17 },
     enemies: comp(6, 2, 0),      // 第 2 关敌人总数：6 近战 / 2 远程 / 0 重装
+    barrels: [[-14, 6], [-4, -3], [10, 6], [10, -10], [0, 13], [18, 0]],
     crates: [
       { x: -6, z: -8, w: 10, d: 2.4, h: 2.8 },
       { x: 6, z: -2, w: 2.4, d: 10, h: 2.8 },
@@ -1037,6 +1143,7 @@ const LEVELS = [
     maxAlive: 7,                 // 同屏最多 7 只（本关共 11 只，排队 4 只）
     portal: { x: 17, z: -17 },
     enemies: comp(7, 3, 1),      // 第 3 关敌人总数：7 近战 / 3 远程 / 1 重装
+    barrels: [[-8, 0], [8, 0], [0, -8], [0, 8], [-17, -8], [17, 8]],
     crates: [
       { x: 0, z: 0, w: 6, d: 6, h: 3.0 },
       { x: -14, z: -14, w: 3, d: 3, h: 2.4 },
@@ -1053,6 +1160,7 @@ const LEVELS = [
     maxAlive: 7,                 // 同屏最多 7 只（本关共 14 只，排队 7 只）
     portal: { x: -17, z: 17 },
     enemies: comp(8, 4, 2),      // 第 4 关敌人总数：8 近战 / 4 远程 / 2 重装
+    barrels: [[-17, -8], [17, -8], [-17, 8], [17, 8], [-4, -17], [4, 17]],
     crates: [
       { x: -10, z: -10, w: 2.6, d: 2.6, h: 3.4 },
       { x: 10, z: -10, w: 2.6, d: 2.6, h: 3.4 },
@@ -1075,6 +1183,7 @@ const LEVELS = [
     //   FEATURES.boss 为 false（关闭首领功能）：退回 10 近战 / 5 远程 / 3 重装 = 18 只
     // 想改第 5 关数量时，只改下面 comp(8, 4, 2, 1) 里的数字即可；最后一个 1 改成 0 就没有首领了
     enemies: FEATURES.boss ? comp(8, 4, 2, 1) : comp(10, 5, 3),
+    barrels: [[-8, 0], [8, 0], [0, -9], [0, 9], [-16, -16], [16, -16], [-16, 16]],
     crates: [
       { x: 0, z: 0, w: 8, d: 8, h: 4.0 },
       { x: -12, z: -12, w: 2.6, d: 2.6, h: 3.2 },
@@ -1089,6 +1198,36 @@ const LEVELS = [
     ]
   }
 ];
+
+// ==================== 无尽模式关卡生成（FEATURES.endless） ====================
+// 无尽模式：通关 5 关后不结算胜利，而是继续生成随机关卡（循环复用上面 5 张地图，敌人数量/血量/移速随关卡递增）
+const LEVELS_BASE = LEVELS.slice(0, 5);
+const ENDLESS_COLORS = [0x39e6ff, 0xffb347, 0xff2bd6, 0x4dff9d, 0xff3b4d, 0x9d6bff, 0x39ffb0];
+function makeEndlessLevel(i) {
+  const base = LEVELS_BASE[i % LEVELS_BASE.length];
+  const round = Math.max(1, Math.floor(i / LEVELS_BASE.length));   // 第几轮无尽（从 1 开始）
+  let chasers = 0, spitters = 0, heavies = 0;
+  for (let k = 0; k < base.enemies.length; k++) {
+    if (base.enemies[k] === 'chaser') chasers++;
+    else if (base.enemies[k] === 'spitter') spitters++;
+    else if (base.enemies[k] === 'heavy') heavies++;
+  }
+  const growth = 1 + round * 0.35;
+  chasers = Math.round(chasers * growth) + 2;
+  spitters = Math.round(spitters * growth) + round;
+  heavies = Math.round(heavies * growth) + Math.floor(round / 2);
+  const lastMap = i % LEVELS_BASE.length === LEVELS_BASE.length - 1;
+  const withBoss = FEATURES.boss && (lastMap || (round >= 2 && i % 2 === 0));
+  return {
+    name: '无尽深渊 · ENDLESS ' + (i + 1),
+    color: ENDLESS_COLORS[(i - LEVELS_BASE.length) % ENDLESS_COLORS.length],
+    maxAlive: Math.min(14, base.maxAlive + round + 1),
+    portal: { x: base.portal.x, z: base.portal.z },
+    enemies: comp(chasers, spitters, heavies, withBoss ? 1 : 0),
+    barrels: base.barrels ? base.barrels.map(function (b) { return [b[0], b[1]]; }) : [],
+    crates: base.crates.map(function (c) { return { x: c.x, z: c.z, w: c.w, d: c.d, h: c.h }; })
+  };
+}
 
 const gun = new THREE.Group();
 camera.add(gun);
@@ -1643,12 +1782,24 @@ const projHeavyGlow = new THREE.SpriteMaterial({
   blending: THREE.AdditiveBlending, depthWrite: false
 });
 
-const pickupGeo = new THREE.OctahedronGeometry(0.3);
-const pickupMat = new THREE.MeshBasicMaterial({ color: 0x54ff9f });
-const pickupGlowMat = new THREE.SpriteMaterial({
-  map: glowTex, color: 0x54ff9f, transparent: true, opacity: 0.5,
-  blending: THREE.AdditiveBlending, depthWrite: false
+// 掉落物类型（FEATURES.drops）：health 血包（绿八面体）/ ammo 弹药箱（蓝方块）/ power 超载核心（金二十面体）
+const PICKUP_DEFS = {
+  health: { color: 0x54ff9f, geo: new THREE.OctahedronGeometry(0.3) },
+  ammo: { color: 0x39e6ff, geo: new THREE.BoxGeometry(0.42, 0.3, 0.42) },
+  power: { color: 0xffd75e, geo: new THREE.IcosahedronGeometry(0.32, 0) }
+};
+const pickupMats = {};
+const pickupGlowMats = {};
+Object.keys(PICKUP_DEFS).forEach(function (k) {
+  pickupMats[k] = new THREE.MeshBasicMaterial({ color: PICKUP_DEFS[k].color });
+  pickupGlowMats[k] = new THREE.SpriteMaterial({
+    map: glowTex, color: PICKUP_DEFS[k].color, transparent: true, opacity: 0.5,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
 });
+const pickupGeo = PICKUP_DEFS.health.geo;
+const pickupMat = pickupMats.health;
+const pickupGlowMat = pickupGlowMats.health;
 
 const sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
 const sparkMats = {};
@@ -1794,10 +1945,36 @@ const PERKS = [
 // ==================== 连杀 / 首领 状态 ====================
 let streakCount = 0;
 let streakTimer = 0;
+let streakBoostT = 0;      // 连杀「火力超频」剩余秒数
+let powerBuffT = 0;        // 拾取「超载核心」剩余秒数
+let hitstopT = 0;          // 击杀重装/精英/首领时的顿帧计时（秒）
 let bossEnemy = null;
+// ==================== 割草玩法状态（局内升级 / 无尽 / 爆炸桶 / 波次 / 性能） ====================
+let xp = 0;                // 局内升级能量
+let xpLevel = 0;           // 已升级次数（显示等级 = xpLevel + 1）
+let pendingLevelUps = 0;   // 待选择强化的次数（一次多杀可能同时升多级）
+let perkMode = 'sector';   // 强化界面模式：'sector' = 过关三选一 / 'levelup' = 局内升级三选一
+let endless = false;       // 本局是否为无尽模式
+let endlessChosen = false; // 开始界面选择的模式是否为无尽
+let touchAutoFire = false; // 触屏自动开火开关
+let barrels = [];          // 当前关卡爆炸桶列表 { group, mesh, x, z, alive }
+let barrelMeshes = [];     // 爆炸桶可被射线命中的网格
+let waveTimer = 0;         // 波次爆发计时
+let waveIndex = 0;         // 已刷出的波次序号
+let dprScale = 1;          // 动态像素比倍率（性能优化）
+let perfFrames = 0;
+let perfTime = 0;
+let sparkPool = [];        // 火花对象池
+let dmgPool = [];          // 伤害飘字 DOM 对象池
+let mapTick = 0;           // 小地图节流计数
+let lastGapStr = '';
+let crossTimer = 0;
 
 const raycaster = new THREE.Raycaster();
 const losRay = new THREE.Raycaster();
+const tmpAim = new THREE.Vector3();
+const autoHitDir = new THREE.Vector3();
+const autoTmp = new THREE.Vector3();
 const clock = new THREE.Clock();
 
 function circleBlocked(x, z, r) {
@@ -1861,9 +2038,9 @@ function hasLOS(from, to) {
   return losRay.intersectObjects(obstacleMeshes, false).length === 0;
 }
 
-function addTransient(obj, life, upd, onEnd) {
+function addTransient(obj, life, upd, onEnd, pool) {
   scene.add(obj);
-  transients.push({ obj: obj, life: life, maxLife: life, upd: upd, onEnd: onEnd });
+  transients.push({ obj: obj, life: life, maxLife: life, upd: upd, onEnd: onEnd, pool: pool || null });
 }
 
 function updateTransients(dt) {
@@ -1875,15 +2052,28 @@ function updateTransients(dt) {
     if (t.life <= 0) {
       scene.remove(t.obj);
       if (t.onEnd) t.onEnd();
+      // 对象池（FEATURES.perfOpt）：火花等短命粒子回收复用，不再每颗都 new Mesh
+      if (t.pool && t.pool.length < 140) t.pool.push(t.obj);
       transients.splice(i, 1);
     }
   }
 }
 
 function spawnSparks(pos, color, count, speed) {
+  // 移动端粒子减量（FEATURES.perfOpt）：触屏设备只生成约一半火花，省性能
+  if (FEATURES.perfOpt && touchEnabled) count = Math.max(1, Math.round(count * 0.55));
   for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(sparkGeo, sparkMat(color));
+    let m;
+    if (FEATURES.perfOpt && sparkPool.length > 0) {
+      m = sparkPool.pop();
+      m.material = sparkMat(color);
+      m.visible = true;
+    } else {
+      m = new THREE.Mesh(sparkGeo, sparkMat(color));
+    }
     m.position.copy(pos);
+    m.rotation.set(0, 0, 0);
+    m.scale.setScalar(1);
     const v = new THREE.Vector3(rand(-1, 1), rand(-0.2, 1), rand(-1, 1)).normalize().multiplyScalar(rand(0.4, 1) * speed);
     m.userData.v = v;
     m.userData.spin = rand(-8, 8);
@@ -1893,7 +2083,7 @@ function spawnSparks(pos, color, count, speed) {
       obj.rotation.x += obj.userData.spin * dt;
       obj.rotation.y += obj.userData.spin * 0.7 * dt;
       obj.scale.setScalar(Math.max(k, 0.001));
-    });
+    }, null, sparkPool);
   }
 }
 
@@ -1910,6 +2100,23 @@ function spawnFlash(pos, color, scale) {
     const s = scale * (1.6 - k * 0.6);
     o.scale.set(s, s, 1);
   }, function () { mat.dispose(); });
+}
+
+// 地面预警光圈：波次爆发刷怪 / 爆炸桶引爆时贴地扩散的圆环（纯视觉，不影响判定）
+function spawnRing(pos, color) {
+  const geo = new THREE.TorusGeometry(0.5, 0.06, 8, 32);
+  geo.rotateX(Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({
+    color: color, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(pos.x, 0.08, pos.z);
+  addTransient(mesh, 0.45, function (o, k) {
+    const s = 1 + (1 - k) * 7;
+    o.scale.set(s, 1, s);
+    o.material.opacity = k * 0.85;
+  }, function () { geo.dispose(); mat.dispose(); });
 }
 
 function spawnTracer(a, b, color) {
@@ -1947,14 +2154,56 @@ function spawnBeam(a, b, color) {
   });
 }
 
-function spawnPickup(pos) {
-  const mesh = new THREE.Mesh(pickupGeo, pickupMat);
+function spawnPickup(pos, type) {
+  if (!type || !PICKUP_DEFS[type]) type = 'health';
+  const mesh = new THREE.Mesh(PICKUP_DEFS[type].geo, pickupMats[type]);
   mesh.position.set(pos.x, 0.9, pos.z);
-  const glow = new THREE.Sprite(pickupGlowMat);
+  const glow = new THREE.Sprite(pickupGlowMats[type]);
   glow.scale.set(1.6, 1.6, 1);
   mesh.add(glow);
   scene.add(mesh);
-  pickups.push({ mesh: mesh, phase: rand(0, 6) });
+  pickups.push({ mesh: mesh, phase: rand(0, 6), type: type });
+}
+
+// ==================== 爆炸桶（FEATURES.barrels） ====================
+// 被子弹命中后爆炸：范围内敌人受衰减伤害（可连锁引爆其他油桶），玩家过近也会受伤
+function explodeBarrel(b) {
+  if (!b || !b.alive) return;
+  b.alive = false;
+  const idx = barrelMeshes.indexOf(b.mesh);
+  if (idx >= 0) barrelMeshes.splice(idx, 1);
+  if (b.group && b.group.parent) b.group.parent.remove(b.group);
+  const pos = new THREE.Vector3(b.x, 1.0, b.z);
+  spawnFlash(pos, 0xff8a3c, 7);
+  spawnFlash(pos, 0xffd75e, 4.5);
+  spawnSparks(pos, 0xffb020, 26, 8);
+  spawnRing(pos, 0xff8a3c);
+  shake = Math.min(1, shake + 0.55);
+  sfx.explode();
+  // 范围伤害：遍历副本，因为 takeDamage → killEnemy 会修改 enemies 数组
+  const list = enemies.slice();
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!e.alive) continue;
+    const d = Math.hypot(e.group.position.x - b.x, e.group.position.z - b.z);
+    if (d < BARREL_RADIUS + e.radius) {
+      e.takeDamage(Math.round(BARREL_DMG * (1 - 0.45 * d / BARREL_RADIUS)), false);
+    }
+  }
+  const pd = Math.hypot(player.x - b.x, player.z - b.z);
+  if (pd < BARREL_RADIUS) {
+    damagePlayer(Math.max(6, BARREL_PLAYER_DMG * (1 - 0.55 * pd / BARREL_RADIUS)));
+  }
+  // 连锁引爆：范围内的其他油桶延迟起爆
+  for (let i = 0; i < barrels.length; i++) {
+    const o = barrels[i];
+    if (o === b || !o.alive) continue;
+    if (Math.hypot(o.x - b.x, o.z - b.z) < BARREL_RADIUS) {
+      (function (target) {
+        setTimeout(function () { if (state === 'playing') explodeBarrel(target); }, 90 + Math.random() * 140);
+      })(o);
+    }
+  }
 }
 
 function createPortal(def) {
@@ -2006,6 +2255,8 @@ function buildWorld(def) {
   scene.add(world);
   colliders = [];
   obstacleMeshes = [];
+  barrels = [];
+  barrelMeshes = [];
 
   const gridTex = makeGridTexture(def.color);
   levelTextures.push(gridTex);
@@ -2106,6 +2357,43 @@ function buildWorld(def) {
     });
   }
 
+  // ---- 爆炸桶（FEATURES.barrels）：由各关 barrels 配置生成，子弹命中即爆炸 ----
+  if (FEATURES.barrels && def.barrels) {
+    // 注意：这些材质/几何体挂在 world 下，会在 teardownWorld 里随 world 一起 dispose，所以每关单独创建
+    const barrelBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x8a2a12, metalness: 0.5, roughness: 0.4,
+      emissive: 0xff5a1f, emissiveIntensity: 0.35
+    });
+    const barrelBandMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });
+    const barrelGlowMat = new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff8a3c, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    for (let i = 0; i < def.barrels.length; i++) {
+      const bx = def.barrels[i][0];
+      const bz = def.barrels[i][1];
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 1.15, 16), barrelBodyMat);
+      body.castShadow = true;
+      group.add(body);
+      for (let k = 0; k < 2; k++) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 24), barrelBandMat);
+        band.rotation.x = Math.PI / 2;
+        band.position.y = k === 0 ? 0.26 : -0.26;
+        group.add(band);
+      }
+      const glow = new THREE.Sprite(barrelGlowMat);
+      glow.scale.set(1.9, 1.9, 1);
+      group.add(glow);
+      group.position.set(bx, 0.6, bz);
+      world.add(group);
+      const rec = { group: group, mesh: body, x: bx, z: bz, alive: true, radius: 0.46 };
+      body.userData.barrel = rec;
+      barrels.push(rec);
+      barrelMeshes.push(body);
+    }
+  }
+
   const l1 = new THREE.PointLight(def.color, 1.1, 50, 2);
   l1.position.set(-ARENA * 0.7, 9, -ARENA * 0.7);
   world.add(l1);
@@ -2170,6 +2458,8 @@ function teardownWorld() {
   world = null;
   colliders = [];
   obstacleMeshes = [];
+  barrels = [];
+  barrelMeshes = [];
   portal = null;
   for (let i = 0; i < levelTextures.length; i++) levelTextures[i].dispose();
   levelTextures = [];
@@ -2190,16 +2480,34 @@ function findSpawnPoint(r) {
       if (Math.hypot(x - ep.x, z - ep.z) < 2.4) { near = true; break; }
     }
     if (near) continue;
+    // 不要刷在爆炸桶旁边（避免出生就贴脸）
+    let nearBarrel = false;
+    for (let k = 0; k < barrels.length; k++) {
+      if (barrels[k].alive && Math.hypot(x - barrels[k].x, z - barrels[k].z) < 1.8) { nearBarrel = true; break; }
+    }
+    if (nearBarrel) continue;
     return { x: x, z: z };
   }
   return { x: 0, z: -ARENA + 3 };
 }
 
-function spawnEnemy(type) {
+// 精英怪判定（FEATURES.elites）：普通敌人出生时有概率成为金色精英（同屏最多 2 只，首领不算）
+function pickElite(type) {
+  if (!FEATURES.elites || type === 'boss') return false;
+  if (Math.random() >= ELITE_CHANCE) return false;
+  let n = 0;
+  for (let i = 0; i < enemies.length; i++) if (enemies[i].elite) n++;
+  return n < ELITE_MAX_ALIVE;
+}
+
+function spawnEnemy(type, elite) {
   const isBoss = type === 'boss';
-  const scale = isBoss ? 2.4 : type === 'heavy' ? 1.7 : 1;
+  const isElite = FEATURES.elites && !isBoss && !!elite;
+  let scale = isBoss ? 2.4 : type === 'heavy' ? 1.7 : 1;
+  if (isElite) scale *= ELITE_SCALE;
   const sp = findSpawnPoint(0.55 * scale + 0.3);
-  const accent = type === 'chaser' ? 0xff5340 : type === 'spitter' ? 0xc35bff : isBoss ? 0xff2d55 : 0xff9a3c;
+  let accent = type === 'chaser' ? 0xff5340 : type === 'spitter' ? 0xc35bff : isBoss ? 0xff2d55 : 0xff9a3c;
+  if (isElite) accent = 0xffd75e;   // 精英怪：金色描边 / 独眼 / 光环
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0x0e1420, metalness: 0.6, roughness: 0.35,
     emissive: accent, emissiveIntensity: 0.22
@@ -2221,7 +2529,7 @@ function spawnEnemy(type) {
   group.add(ring);
   const glow = new THREE.Sprite(glowMat);
   // 光晕尺寸会再乘以 group 的缩放（首领 group 缩放 2.4），所以这里不需要放太大
-  glow.scale.set(isBoss ? 3.0 : 2.6, isBoss ? 3.0 : 2.6, 1);
+  glow.scale.set(isBoss || isElite ? 3.0 : 2.6, isBoss || isElite ? 3.0 : 2.6, 1);
   group.add(glow);
   group.position.set(sp.x, 1.25 * scale, sp.z);
   group.scale.setScalar(0.01);
@@ -2233,9 +2541,10 @@ function spawnEnemy(type) {
   const spMul = 1 + levelIndex * 0.04;   // 关卡成长：每深入一关，敌人移速 +4%
   // 基础血量：近战 chaser 60 / 远程 spitter 90 / 重装 heavy 180 / 首领 boss 1200
   const baseHp = type === 'chaser' ? 60 : type === 'spitter' ? 90 : isBoss ? 1200 : 180;
-  const hpVal = Math.max(1, Math.round(baseHp * hpMul * d.hpMul));
+  const hpVal = Math.max(1, Math.round(baseHp * hpMul * d.hpMul * (isElite ? ELITE_HP_MUL : 1)));
   const enemy = {
     type: type,
+    elite: isElite,
     group: group,
     body: body,
     ring: ring,
@@ -2250,7 +2559,7 @@ function spawnEnemy(type) {
     hp: hpVal,
     maxHp: hpVal,
     // 基础移速（米/秒）：近战 3.4 / 远程 2.0 / 重装 1.3 / 首领 1.0
-    speed: (type === 'chaser' ? 3.4 : type === 'spitter' ? 2.0 : isBoss ? 1.0 : 1.3) * spMul * d.spdMul,
+    speed: (type === 'chaser' ? 3.4 : type === 'spitter' ? 2.0 : isBoss ? 1.0 : 1.3) * spMul * d.spdMul * (isElite ? ELITE_SPEED_MUL : 1),
     alive: true,
     spawnT: 0.4,
     phase: rand(0, 10),
@@ -2275,7 +2584,8 @@ function spawnEnemy(type) {
   body.userData.enemy = enemy;
   enemies.push(enemy);
   enemyMeshes.push(body);
-  spawnFlash(new THREE.Vector3(sp.x, 1.25 * scale, sp.z), accent, isBoss ? 8 : 3);
+  spawnFlash(new THREE.Vector3(sp.x, 1.25 * scale, sp.z), accent, isBoss ? 8 : isElite ? 5 : 3);
+  if (isElite) spawnRing(new THREE.Vector3(sp.x, 0, sp.z), 0xffd75e);
   if (isBoss) {
     // 首领登场：显示顶部血条 + 警报提示
     bossEnemy = enemy;
@@ -2309,22 +2619,69 @@ function killEnemy(e, head) {
     spawnFlash(pos, e.accent, 4);
   }
   kills++;
-  // 击杀得分：近战 100 / 远程 150 / 重装 300 / 首领 1000，爆头击杀额外 +50
+  // 击杀得分：近战 100 / 远程 150 / 重装 300 / 首领 1000，爆头击杀额外 +50；精英怪 ×3
   const base = e.type === 'chaser' ? 100 : e.type === 'spitter' ? 150 : isBoss ? 1000 : 300;
-  const gained = base + (head ? 50 : 0);
+  const gained = (base + (head ? 50 : 0)) * (e.elite ? ELITE_SCORE_MUL : 1);
   addScore(gained);
   hitmarker('kill');
   sfx.kill();
-  killPop(head, gained, isBoss);   // 屏幕下方正中击杀提示（爆头/首领为金色骷髅样式）
+  killPop(head, gained, isBoss, e.elite);   // 屏幕下方正中击杀提示（精英/爆头/首领为金色骷髅样式）
+  // 顿帧（FEATURES.hitstop）：击杀重装 / 精英 / 首领时短暂停顿，增强重击感
+  if (FEATURES.hitstop) {
+    hitstopT = Math.max(hitstopT, isBoss ? 0.12 : e.elite ? 0.07 : (e.type === 'heavy' ? 0.045 : 0));
+  }
   // 强化「汲取模块」：每次击杀回复生命
   if (FEATURES.perks && playerMods.lifesteal > 0 && health > 0) {
     health = Math.min(maxHealth, health + playerMods.lifesteal);
     updateHealthHUD();
   }
-  if (FEATURES.combatFeedback) registerStreak();   // 连杀播报（双杀/三杀/暴走…）
-  // 掉落：首领必掉血包，普通敌人 16% 概率（血包回复量见 updatePickups）
-  if (isBoss) spawnPickup(pos);
-  else if (Math.random() < 0.16) spawnPickup(pos);
+  // 局内升级充能（FEATURES.levelUp）：击杀积攒能量，满条立即弹出三选一强化
+  if (FEATURES.levelUp) addEnergy((ENERGY_KILL[e.type] || 0) + (e.elite ? ENERGY_KILL.elite : 0));
+  if (FEATURES.combatFeedback) registerStreak();   // 连杀播报（双杀/三杀/暴走…）+ 连杀奖励
+  spawnDrops(e, pos, isBoss);
+}
+
+// 击杀掉落：首领必掉血包 + 超载核心 + 弹药；精英必掉血包 + 50% 额外补给；普通 16% 血包 / 12% 弹药 / 6% 超载
+function spawnDrops(e, pos, isBoss) {
+  const dropsOn = FEATURES.drops;
+  const needAmmo = ammo < maxAmmo || weaponAmmo.some(function (a, i) { return a < weaponMax(i); });
+  if (isBoss) {
+    spawnPickup(pos, 'health');
+    spawnPickup(pos.clone().add(new THREE.Vector3(0.7, 0, 0.4)), 'power');
+    if (dropsOn) spawnPickup(pos.clone().add(new THREE.Vector3(-0.7, 0, 0.4)), 'ammo');
+    return;
+  }
+  if (e.elite) {
+    spawnPickup(pos, 'health');
+    if (dropsOn) spawnPickup(pos.clone().add(new THREE.Vector3(0.6, 0, 0.2)), Math.random() < 0.5 ? 'power' : 'ammo');
+    return;
+  }
+  if (Math.random() < 0.16) spawnPickup(pos, 'health');
+  if (dropsOn) {
+    if (needAmmo && Math.random() < 0.12) spawnPickup(pos, 'ammo');
+    else if (powerBuffT <= 0 && Math.random() < 0.06) spawnPickup(pos, 'power');
+  }
+}
+
+// ==================== 局内升级（FEATURES.levelUp）：击杀充能 → 满条弹出三选一 ====================
+function xpNeed(lv) { return XP_BASE + lv * XP_STEP; }
+function updateXpHUD() {
+  if (!xpRowEl) return;
+  if (!FEATURES.levelUp) { xpRowEl.classList.add('hidden'); return; }
+  xpRowEl.classList.remove('hidden');
+  setText(xpLvEl, 'LV ' + (xpLevel + 1));
+  xpFillEl.style.width = (clamp(xp / xpNeed(xpLevel), 0, 1) * 100).toFixed(1) + '%';
+}
+function addEnergy(n) {
+  if (!FEATURES.levelUp || n <= 0) return;
+  xp += n;
+  while (xp >= xpNeed(xpLevel)) {
+    xp -= xpNeed(xpLevel);
+    xpLevel++;
+    pendingLevelUps++;
+  }
+  updateXpHUD();
+  if (pendingLevelUps > 0 && FEATURES.perks && state === 'playing') openLevelUpPerk();
 }
 
 function enemyFire(e) {
@@ -2556,17 +2913,52 @@ function updatePickups(dt) {
     const p = pickups[i];
     p.phase += dt * 3;
     p.mesh.rotation.y += dt * 2;
+    const px = player.x;
+    const pz = player.z;
+    let dx = px - p.mesh.position.x;
+    let dz = pz - p.mesh.position.z;
+    let d = Math.hypot(dx, dz);
+    // 磁吸（FEATURES.drops）：进入 4.5 米内的掉落物自动飞向玩家，不用专门跑过去捡
+    if (FEATURES.drops && d < PICKUP_MAGNET_R && d > 0.001) {
+      const step = Math.min(d, PICKUP_MAGNET_SPEED * dt);
+      p.mesh.position.x += dx / d * step;
+      p.mesh.position.z += dz / d * step;
+      dx = px - p.mesh.position.x;
+      dz = pz - p.mesh.position.z;
+      d = Math.hypot(dx, dz);
+    }
     p.mesh.position.y = 0.9 + Math.sin(p.phase) * 0.15;
-    const d = Math.hypot(player.x - p.mesh.position.x, player.z - p.mesh.position.z);
-    // 拾取判定：走到 1.3 米内自动拾取；回复 15 点生命（上限为当前生命上限 maxHealth）
+    // 拾取判定：走到 1.3 米内自动拾取
     if (d < 1.3) {
-      health = Math.min(maxHealth, health + 15);
-      updateHealthHUD();
-      sfx.pickup();
-      spawnFlash(p.mesh.position.clone(), 0x54ff9f, 2);
+      applyPickup(p);
       scene.remove(p.mesh);
       pickups.splice(i, 1);
     }
+  }
+}
+
+// 掉落物效果：血包 +15 生命 / 弹药箱补满全部弹夹 / 超载核心 10 秒伤害 +50% 射速 +25%
+function applyPickup(p) {
+  const type = p.type || 'health';
+  const pos = p.mesh.position.clone();
+  if (type === 'ammo') {
+    reloading = false;
+    reloadT = 0;
+    refillWeapons();
+    updateAmmoHUD();
+    sfx.pickup();
+    spawnFlash(pos, 0x39e6ff, 2.2);
+    announce('弹药补给', 'AMMO RESUPPLY — 全部弹夹已补满');
+  } else if (type === 'power') {
+    powerBuffT = PICKUP_POWER_TIME;
+    sfx.boost();
+    spawnFlash(pos, 0xffd75e, 2.6);
+    announce('超载核心', 'OVERCHARGE — 伤害 +50% · 射速 +25% · ' + PICKUP_POWER_TIME + ' 秒');
+  } else {
+    health = Math.min(maxHealth, health + 15);
+    updateHealthHUD();
+    sfx.pickup();
+    spawnFlash(pos, 0x54ff9f, 2);
   }
 }
 
@@ -2616,21 +3008,51 @@ function shoot() {
   const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
   const muzzleWorld = muzzleTip.getWorldPosition(new THREE.Vector3());
   raycaster.far = 150;
-  const targets = enemyMeshes.concat(obstacleMeshes);
+
+  // 辅助瞄准（FEATURES.aimAssist）：准星小锥形范围内有敌人时，把弹道轻微拉向最近的敌人（触屏尤其需要）
+  if (FEATURES.aimAssist && enemies.length > 0) {
+    let bestDir = null;
+    let bestAng = AIM_ASSIST_CONE;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e.alive || e.spawnT > 0) continue;
+      tmpAim.copy(e.group.position).sub(camPos);
+      const dist = tmpAim.length();
+      if (dist < 0.5 || dist > AIM_ASSIST_RANGE) continue;
+      tmpAim.multiplyScalar(1 / dist);
+      const ang = dir.angleTo(tmpAim);
+      if (ang < bestAng) { bestAng = ang; bestDir = tmpAim.clone(); }
+    }
+    if (bestDir) dir.lerp(bestDir, AIM_ASSIST_PULL).normalize();
+  }
+
+  // 可命中目标：敌人 + 掩体/地面 + 爆炸桶
+  const targets = enemyMeshes.concat(obstacleMeshes, barrelMeshes);
   let hitAny = false;
 
-  // 命中结算辅助：按命中点高度判断爆头，伤害乘以「强化弹头」加成
+  // 命中结算辅助：按命中点高度判断爆头，伤害乘以「强化弹头」与「超载核心」加成
   function applyHit(h) {
+    // 爆炸桶：任意子弹命中即引爆（并挡住子弹，不再穿透）
+    const barrel = h.object.userData.barrel;
+    if (barrel && barrel.alive) {
+      hitAny = true;
+      explodeBarrel(barrel);
+      return false;
+    }
     const enemy = h.object.userData.enemy;
     if (enemy && enemy.alive) {
       hitAny = true;
       // 爆头判定：命中点比敌人中心高出 0.22 个单位以上算爆头
       const head = (h.point.y - enemy.group.position.y) > 0.22 * enemy.scale;
-      const dmg = Math.round((head ? w.head : w.body) * playerMods.dmg);
+      const dmg = Math.round((head ? w.head : w.body) * playerMods.dmg * (powerBuffT > 0 ? PICKUP_POWER_DMG : 1));
       const killed = enemy.takeDamage(dmg, head);
       spawnSparks(h.point, enemy.accent, w.pellets > 1 ? 2 : (w.pierce ? 10 : 5), w.pierce ? 5 : 3.2);
       dmgPop(h.point, dmg, head);   // 命中伤害飘字（FEATURES.combatFeedback）
-      if (!killed) hitmarker(head ? 'head' : 'hit');
+      if (!killed) {
+        hitmarker(head ? 'head' : 'hit');
+        sfx.hit(head);     // 命中确认音效（爆头音调更高）
+        crossFlash();      // 准星闪白反馈
+      }
       return true;
     }
     spawnSparks(h.point, w.pierce ? w.color : 0xffc76a, 4, 2.2);
@@ -2674,6 +3096,11 @@ function shoot() {
 
 // 当前换弹耗时 = 当前武器换弹时间 × 强化倍率（「快速装填」可缩短）
 function reloadDuration() { return curW().reload * playerMods.reload; }
+
+// 当前实际射击间隔 = 武器射速 × 超频扳机强化 × 连杀「火力超频」× 超载核心
+function fireInterval() {
+  return curW().fireRate * playerMods.fireRate * (streakBoostT > 0 ? STREAK_BOOST_RATE : 1) * (powerBuffT > 0 ? PICKUP_POWER_RATE : 1);
+}
 
 // ==================== 武器切换逻辑（FEATURES.weapons） ====================
 function curW() { return WEAPONS[curWeapon]; }
@@ -2748,13 +3175,14 @@ function startReload() {
 
 function updateWeapon(dt) {
   fireTimer -= dt;
-  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）
-  const trigger = touchEnabled ? touchFire : (mouseDown && document.pointerLockElement === canvas);
+  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）或开启自动开火后准星内有敌人
+  const autoFireOn = FEATURES.autoFire && touchEnabled && touchAutoFire && autoFireTarget();
+  const trigger = touchEnabled ? (touchFire || autoFireOn) : (mouseDown && document.pointerLockElement === canvas);
   if (state === 'playing' && trigger && !reloading) {
     if (fireTimer <= 0 && switchT <= 0) {
       if (ammo > 0) {
         shoot();
-        fireTimer = curW().fireRate * playerMods.fireRate;   // 射速：当前武器射速 × 「超频扳机」强化
+        fireTimer = fireInterval();   // 射速：武器射速 × 超频扳机 × 连杀超频 × 超载核心
       } else {
         startReload();
       }
@@ -2876,12 +3304,34 @@ function updatePlayer(dt) {
 
 function updateLevelFlow(dt) {
   if (levelState !== 'fight') return;
-  spawnTimer -= dt;
-  // 刷怪规则：还有待出场敌人 且 同屏数量未达 maxAlive 时，每隔 0.65 秒放出一只（改小=敌人更密集）
-  // 0.65 就是排队敌人的出怪间隔（秒/只）：想调出场节奏改这里；想调同屏上限改各关的 maxAlive
-  if (spawnQueue.length > 0 && enemies.length < LEVELS[levelIndex].maxAlive && spawnTimer <= 0) {
-    spawnEnemy(spawnQueue.shift());
-    spawnTimer = 0.65;
+  const cap = LEVELS[levelIndex].maxAlive;
+  if (FEATURES.waveBurst) {
+    // 波次节奏（FEATURES.waveBurst）：清场或场上剩余 ≤ 35% 上限时，等 1.9 秒安静期后成批刷出（最多 75% 上限，至少 3 只）
+    waveTimer -= dt;
+    const alive = enemies.length;
+    const quiet = alive === 0 || alive <= Math.floor(cap * WAVE_TRIGGER_FRAC);
+    if (spawnQueue.length > 0 && waveTimer <= 0 && quiet && alive < cap) {
+      const batch = Math.min(spawnQueue.length, cap - alive, Math.max(3, Math.ceil(cap * 0.75)));
+      for (let i = 0; i < batch; i++) {
+        const t = spawnQueue.shift();
+        const el = pickElite(t);
+        spawnEnemy(t, el);
+        // 出生预警光圈（出怪位置处）：让玩家提前知道敌人会从哪冒出来
+        const last = enemies[enemies.length - 1];
+        if (last && FEATURES.combatFeedback) spawnRing(last.group.position, last.accent || LEVELS[levelIndex].color);
+      }
+      waveTimer = WAVE_INTERVAL;
+      waveIndex++;
+    }
+  } else {
+    spawnTimer -= dt;
+    // 刷怪规则：还有待出场敌人 且 同屏数量未达 maxAlive 时，每隔 0.65 秒放出一只（改小=敌人更密集）
+    // 0.65 就是排队敌人的出怪间隔（秒/只）：想调出场节奏改这里；想调同屏上限改各关的 maxAlive
+    if (spawnQueue.length > 0 && enemies.length < cap && spawnTimer <= 0) {
+      const t = spawnQueue.shift();
+      spawnEnemy(t, pickElite(t));
+      spawnTimer = 0.65;
+    }
   }
   if (spawnQueue.length === 0 && enemies.length === 0) activatePortal();
 }
@@ -2924,8 +3374,13 @@ function enterPortal() {
   sfx.portal();
   fadeEl.classList.add('on');
   if (levelIndex >= LEVELS.length - 1) {
-    setTimeout(function () { victory(); }, 500);
-    return;
+    if (endless && FEATURES.endless) {
+      // 无尽模式（FEATURES.endless）：不结算胜利，继续生成下一关（后面的强化三选一界面照常弹出）
+      LEVELS.push(makeEndlessLevel(LEVELS.length));
+    } else {
+      setTimeout(function () { victory(); }, 500);
+      return;
+    }
   }
   setTimeout(function () {
     if (FEATURES.perks) {
@@ -2979,14 +3434,21 @@ function beginLevel(i, heal, fromTransition) {
     spawnQueue = spawnQueue.filter(function (t) { return t !== 'boss'; });
     spawnQueue.push('boss');
   }
-  spawnTimer = 0.9;   // 开局第一只敌人的出场延迟（秒）
+  spawnTimer = 0.9;   // 开局第一只敌人的出场延迟（秒）；波次模式(WAVE_BURST)也复用这个首次爆发延迟
+  waveTimer = 0.9;
+  waveIndex = 0;
   streakCount = 0;
   streakTimer = 0;
+  streakBoostT = 0;
+  powerBuffT = 0;
+  hitstopT = 0;
+  perkMode = 'sector';
   levelState = 'fight';
   lastEnemyLeft = spawnQueue.length;
   updateHealthHUD();
   updateAmmoHUD();
   updateScoreHUD();
+  updateXpHUD();
   updateSectorHUD();
   camera.fov = 76;
   camera.updateProjectionMatrix();
@@ -3120,6 +3582,8 @@ function updateSectorHUD() {
   setText(sectorNameEl, def.name);
   sectorNameEl.style.color = '#' + def.color.toString(16).padStart(6, '0');
   const kids = dotsEl.children;
+  // 无尽模式关卡数超过小圆点数量时隐藏进度点（td 最多显示 5 个）
+  dotsEl.classList.toggle('hidden', levelIndex >= kids.length);
   for (let i = 0; i < kids.length; i++) {
     kids[i].className = i < levelIndex ? 'done' : i === levelIndex ? 'cur' : '';
   }
@@ -3195,8 +3659,13 @@ function drawMinimap() {
 }
 
 function updateHUDLive(dt) {
+  // HUD 节流（FEATURES.perfOpt）：只有数值变化时才写样式/文本，减少每帧 DOM 操作
   const spread = 7 + gunRecoil * 10 + Math.min(playerSpeed * 0.7, 6) + (reloading ? 7 : 0);
-  crosshairEl.style.setProperty('--gap', spread.toFixed(1) + 'px');
+  const gapStr = spread.toFixed(1) + 'px';
+  if (FEATURES.perfOpt ? gapStr !== lastGapStr : true) {
+    lastGapStr = gapStr;
+    crosshairEl.style.setProperty('--gap', gapStr);
+  }
   vignetteEl.style.opacity = (clamp(hurtT * 2.2, 0, 1) * 0.85).toFixed(3);
   lowhpEl.classList.toggle('on', health <= maxHealth * 0.35);
   reloadHint.classList.toggle('hidden', !reloading);
@@ -3204,6 +3673,26 @@ function updateHUDLive(dt) {
   if (FEATURES.combatFeedback && streakTimer > 0) {
     streakTimer -= (dt || 0);
     if (streakTimer <= 0) streakCount = 0;
+  }
+  // 增益计时：连杀「火力超频」/ 掉落「超载核心」
+  if (streakBoostT > 0) streakBoostT = Math.max(0, streakBoostT - (dt || 0));
+  if (powerBuffT > 0) powerBuffT = Math.max(0, powerBuffT - (dt || 0));
+  // 准星下方连杀/增益进度条（FEATURES.streakReward）
+  if (streakBarEl) {
+    const showBar = FEATURES.streakReward && (streakCount >= 2 || streakBoostT > 0 || powerBuffT > 0);
+    streakBarEl.classList.toggle('hidden', !showBar);
+    if (showBar) {
+      let frac = 0;
+      const parts = [];
+      let boosted = false;
+      if (streakCount >= 2) { frac = Math.max(frac, streakTimer / STREAK_WINDOW); parts.push('×' + streakCount); }
+      if (streakBoostT > 0) { frac = Math.max(frac, streakBoostT / STREAK_BOOST_TIME); parts.push('超频 ' + streakBoostT.toFixed(1) + 's'); boosted = true; }
+      if (powerBuffT > 0) { frac = Math.max(frac, powerBuffT / PICKUP_POWER_TIME); parts.push('超载 ' + powerBuffT.toFixed(1) + 's'); boosted = true; }
+      streakFill.style.width = (clamp(frac, 0, 1) * 100).toFixed(1) + '%';
+      const fillCls = boosted ? 'boost' : (streakCount >= 5 ? 'hot' : '');
+      if (streakFill.className !== fillCls) streakFill.className = fillCls;
+      setText(streakLabel, parts.join(' · '));
+    }
   }
   if (bossEnemy) updateBossBar();
   if (levelState === 'fight' && enemyLeftEl) {
@@ -3213,7 +3702,12 @@ function updateHUDLive(dt) {
       enemyLeftEl.textContent = String(left);
     }
   }
-  drawMinimap();
+  // 小地图节流：移动端/性能优化开启时每 2 帧重绘一次（30fps 足够流畅且省开销）
+  mapTick++;
+  if (!FEATURES.perfOpt || mapTick >= 2) {
+    mapTick = 0;
+    drawMinimap();
+  }
 }
 
 function announce(main, sub) {
@@ -3230,26 +3724,65 @@ function hitmarker(kind) {
   hmTimer = setTimeout(function () { hitmarkerEl.className = ''; }, 140);
 }
 
-// 屏幕下方击杀徽章：普通击杀=红色准星图标，爆头/首领击杀=金色骷髅图标；pts 为本次击杀得分
-function killPop(head, pts, boss) {
-  const gold = head || boss;
-  killpopTitle.textContent = boss ? '首领击破' : head ? '爆头击杀' : '击杀';
-  killpopSub.textContent = (boss ? 'WARDEN DOWN' : head ? 'HEADSHOT' : 'KILL') + ' · +' + pts;
+// 命中时准星闪白 70ms（命中反馈 FEATURES.hitstop）
+function crossFlash() {
+  crosshairEl.classList.add('hit');
+  clearTimeout(crossTimer);
+  crossTimer = setTimeout(function () { crosshairEl.classList.remove('hit'); }, 70);
+}
+
+// 自动开火目标检测（FEATURES.autoFire）：准星锥形 0.14 弧度、42 米内有视野可见的敌人时返回 true
+// （触屏开启自动开火后，准星大致对准敌人即自动开抢，省去一直按住开火键）
+function autoFireTarget() {
+  const dir = camera.getWorldDirection(autoHitDir);
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive || e.spawnT > 0) continue;
+    autoTmp.copy(e.group.position).sub(camera.position);
+    const dist = autoTmp.length();
+    if (dist > 42 || dist < 0.1) continue;
+    autoTmp.multiplyScalar(1 / dist);
+    if (dir.angleTo(autoTmp) > 0.14) continue;
+    if (!hasLOS(camera.position, e.group.position)) continue;
+    return true;
+  }
+  return false;
+}
+
+// 屏幕下方击杀徽章：普通击杀=红色准星图标，精英/爆头/首领击杀=金色骷髅图标；pts 为本次击杀得分
+function killPop(head, pts, boss, elite) {
+  const gold = head || boss || elite;
+  killpopTitle.textContent = boss ? '首领击破' : elite ? '精英击杀' : head ? '爆头击杀' : '击杀';
+  killpopSub.textContent = (boss ? 'WARDEN DOWN' : elite ? 'ELITE DOWN' : head ? 'HEADSHOT' : 'KILL') + ' · +' + pts;
   killpopEl.className = gold ? 'head' : '';
   void killpopEl.offsetWidth;
   killpopEl.classList.add('play');
 }
 
 // ---- 连杀播报（FEATURES.combatFeedback）：STREAK_WINDOW 秒内连续击杀累计连杀数 ----
+// ---- 连杀奖励（FEATURES.streakReward）：每 5 连回血，每 10 连触发 8 秒「火力超频」（射速提升） ----
 function registerStreak() {
   streakTimer = STREAK_WINDOW;
   streakCount++;
+  if (FEATURES.streakReward) {
+    if (streakCount % 5 === 0 && health > 0 && health < maxHealth) {
+      health = Math.min(maxHealth, health + STREAK_HEAL);
+      updateHealthHUD();
+      spawnFlash(new THREE.Vector3(player.x, player.feetY + 1.1, player.z), 0x54ff9f, 2.2);
+    }
+    if (streakCount % STREAK_BOOST_AT === 0) {
+      streakBoostT = STREAK_BOOST_TIME;
+      sfx.boost();
+      showStreak('火力超频', 'OVERDRIVE · 射速 +' + Math.round((1 / STREAK_BOOST_RATE - 1) * 100) + '% · ' + STREAK_BOOST_TIME + '秒', 5);
+      return;
+    }
+  }
   if (streakCount < 2) return;
   if (streakCount === 2) showStreak('双杀', 'DOUBLE KILL · ×2', 2);
   else if (streakCount === 3) showStreak('三杀', 'TRIPLE KILL · ×3', 3);
   else if (streakCount === 4) showStreak('四杀', 'QUADRA KILL · ×4', 4);
-  else if (streakCount === 5) showStreak('五杀', 'PENTA KILL · ×5', 5);
-  else showStreak('暴走', 'RAMPAGE · ×' + streakCount, 5);
+  else if (streakCount === 5) showStreak('五杀', 'PENTA KILL · ×5' + (FEATURES.streakReward ? ' · 回血 +' + STREAK_HEAL : ''), 5);
+  else showStreak('暴走', 'RAMPAGE · ×' + streakCount + (FEATURES.streakReward && streakCount % 5 === 0 ? ' · 回血 +' + STREAK_HEAL : ''), 5);
 }
 
 function showStreak(main, sub, n) {
@@ -3261,6 +3794,7 @@ function showStreak(main, sub, n) {
 }
 
 // ---- 伤害飘字（FEATURES.combatFeedback）：把命中点投影到屏幕上显示伤害数字 ----
+// 对象池（FEATURES.perfOpt）：飘字 DOM 回收复用（dmgPool 上限 30 个），避免高频战斗时反复创建/销毁节点
 const dmgTmp = new THREE.Vector3();
 function dmgPop(worldPos, amount, head) {
   if (!FEATURES.combatFeedback || !dmgLayerEl) return;
@@ -3269,14 +3803,26 @@ function dmgPop(worldPos, amount, head) {
   if (dmgTmp.z > 1) return;   // 命中点在相机背后时不显示
   const x = (dmgTmp.x * 0.5 + 0.5) * window.innerWidth + rand(-14, 14);
   const y = (-dmgTmp.y * 0.5 + 0.5) * window.innerHeight + rand(-8, 8);
-  const el = document.createElement('span');
+  let el;
+  if (FEATURES.perfOpt && dmgPool.length > 0) {
+    el = dmgPool.pop();
+    if (el.__timer) { clearTimeout(el.__timer); el.__timer = null; }
+  } else {
+    el = document.createElement('span');
+  }
+  el.__gen = (el.__gen || 0) + 1;
+  const gen = el.__gen;
   el.className = head ? 'dmg-pop head' : 'dmg-pop';
   el.textContent = String(amount);
   el.style.left = x.toFixed(1) + 'px';
   el.style.top = y.toFixed(1) + 'px';
-  dmgLayerEl.appendChild(el);
+  dmgLayerEl.appendChild(el);   // 已在 DOM 中时会被移动到末尾，保证新飘字显示在最上层
   while (dmgLayerEl.children.length > 24) dmgLayerEl.removeChild(dmgLayerEl.firstChild);
-  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 800);
+  el.__timer = setTimeout(function () {
+    el.__timer = null;
+    if (el.parentNode) el.parentNode.removeChild(el);
+    if (FEATURES.perfOpt && gen === el.__gen && dmgPool.length < 30) dmgPool.push(el);
+  }, 800);
 }
 
 // ---- 首领血条（FEATURES.boss） ----
@@ -3323,11 +3869,19 @@ function resetPlayerMods() {
   applyWeaponLook();
   updateWeaponBar();
   updatePerkHUD();
+  // 局内升级 / 增益状态清零
+  xp = 0;
+  xpLevel = 0;
+  pendingLevelUps = 0;
+  perkMode = 'sector';
+  streakBoostT = 0;
+  powerBuffT = 0;
+  hitstopT = 0;
+  updateXpHUD();
 }
 
-function showPerkScreen() {
-  const next = levelIndex + 1;
-  setText(perkNextEl, pad2(next + 1));
+// 生成三选一卡牌并显示强化界面（perkMode='sector' 为过关强化，'levelup' 为局内升级）
+function presentPerkCards() {
   const pool = PERKS.slice();
   const picks = [];
   while (picks.length < 3 && pool.length > 0) {
@@ -3354,11 +3908,61 @@ function showPerkScreen() {
   perkScreen.classList.remove('hidden');
 }
 
+function showPerkScreen() {
+  perkMode = 'sector';
+  const next = levelIndex + 1;
+  setText(perkNextEl, pad2(next + 1));
+  perkNextEl.classList.remove('hidden');
+  setText(perkKickerEl, 'SECTOR ' + pad2(levelIndex + 1) + ' COMPLETE');
+  setText(perkTitleEl, '区域已肃清');
+  setText(perkDescEl, '选择一项强化，继续深入下一区域');
+  presentPerkCards();
+}
+
+// 局内升级（FEATURES.levelUp）：击杀充能满条后立即弹出三选一（游戏暂停，不换关）
+function showLevelUpPerk() {
+  perkMode = 'levelup';
+  perkNextEl.classList.add('hidden');
+  setText(perkKickerEl, 'OVERCHARGE // LEVEL UP');
+  setText(perkTitleEl, '超载升级');
+  setText(perkDescEl, '能量已满 · 选择一项强化继续战斗');
+  presentPerkCards();
+  sfx.levelUp();
+}
+
+function openLevelUpPerk() {
+  if (state !== 'playing') return;
+  state = 'perk';
+  mouseDown = false;
+  resetTouchState();
+  keysClear();
+  velX = 0;
+  velZ = 0;
+  releasePointerLock();
+  showLevelUpPerk();
+}
+
 function choosePerk(p) {
   if (state !== 'perk' || !p) return;
   perkCounts[p.id] = (perkCounts[p.id] || 0) + 1;   // 先记层数，再应用效果（「扩容弹夹」需要读层数）
   p.apply();
   updatePerkHUD();
+  if (perkMode === 'levelup') {
+    // 局内升级：不换关，直接回到战斗；若一次攒了多级则继续弹下一张
+    pendingLevelUps = Math.max(0, pendingLevelUps - 1);
+    perkChoices = [];
+    sfx.pickup();
+    if (pendingLevelUps > 0) {
+      showLevelUpPerk();
+      return;
+    }
+    perkMode = 'sector';
+    perkScreen.classList.add('hidden');
+    state = 'playing';
+    fireTimer = Math.max(fireTimer, 0.2);
+    requestLock();
+    return;
+  }
   perkScreen.classList.add('hidden');
   perkChoices = [];
   sfx.init();
@@ -3385,7 +3989,27 @@ function menuOrbit(t) {
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = Math.min(clock.getDelta(), 0.05);
+  // 动态像素比（FEATURES.perfOpt）：每 150 帧统计一次平均帧耗时；持续低于 ~34fps 就降内部渲染分辨率，持续高于 ~56fps 再逐步升回
+  if (FEATURES.perfOpt) {
+    perfTime += rawDt;
+    perfFrames++;
+    if (perfFrames >= 150) {
+      const avg = perfTime / perfFrames;
+      perfFrames = 0;
+      perfTime = 0;
+      let changed = false;
+      if (avg > 1 / 34 && dprScale > 0.6) { dprScale = Math.max(0.6, dprScale - 0.15); changed = true; }
+      else if (avg < 1 / 56 && dprScale < 1) { dprScale = Math.min(1, dprScale + 0.1); changed = true; }
+      if (changed) resizeGame();
+    }
+  }
+  // 顿帧（FEATURES.hitstop）：击杀重装/精英/首领后的极短时间里放慢时间流速，增强打击感
+  let dt = rawDt;
+  if (state === 'playing' && hitstopT > 0) {
+    hitstopT = Math.max(0, hitstopT - rawDt);
+    dt = rawDt * 0.12;
+  }
   const t = clock.elapsedTime;
   if (state === 'menu') {
     menuOrbit(t);
@@ -3443,12 +4067,14 @@ function setTouchMode(on) {
   resetTouchState();
   if (renderer) {
     // 移动端性能：像素比上限 1.5（桌面 2），关闭实时阴影（省电、减少发热掉帧）
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchEnabled ? 1.5 : 2));
+    renderer.setPixelRatio(targetPixelRatio());
     renderer.shadowMap.enabled = !touchEnabled;
     renderer.shadowMap.needsUpdate = true;
     if (sun) sun.castShadow = !touchEnabled;
     resizeGame();
   }
+  // 自动开火设置行：只在触屏模式 + 开启 FEATURES.autoFire 时显示
+  if (autofireRowEl) autofireRowEl.classList.toggle('hidden', !FEATURES.autoFire);
 }
 
 // 清空所有触屏输入状态（开局、切关、暂停时调用，防止按钮/摇杆"粘住"）
@@ -3562,7 +4188,7 @@ touchFireEl.addEventListener('pointerdown', function (e) {
   if (fireTimer <= 0 && !reloading && switchT <= 0) {
     if (ammo > 0) {
       shoot();
-      fireTimer = curW().fireRate * playerMods.fireRate;   // 射速：当前武器射速 × 「超频扳机」强化
+      fireTimer = fireInterval();   // 射速：武器射速 × 超频扳机 × 连杀超频 × 超载核心
     } else {
       startReload();
     }
@@ -3754,6 +4380,9 @@ document.getElementById('play-btn').addEventListener('click', function () {
   shotsFired = 0;
   shotsHit = 0;
   damageTaken = 0;     // 重置累计承伤（结算评级用）
+  // 模式选择（FEATURES.endless）：无尽模式重开时丢弃上局追加的关卡，把 LEVELS 截回基础 5 关
+  if (LEVELS.length > LEVELS_BASE.length) LEVELS.length = LEVELS_BASE.length;
+  endless = FEATURES.endless && endlessChosen;
   resetPlayerMods();   // 清空强化，武器 / 弹夹 / 生命上限回到基础值
   health = maxHealth;   // 初始生命值（基础上限 100，强化「纳米装甲」可提高上限）
   gameStartTime = performance.now();
@@ -3811,7 +4440,7 @@ window.addEventListener('mousedown', function (e) {
     if (fireTimer <= 0 && !reloading && switchT <= 0) {
       if (ammo > 0) {
         shoot();
-        fireTimer = curW().fireRate * playerMods.fireRate;   // 射速：当前武器射速 × 「超频扳机」强化
+        fireTimer = fireInterval();   // 射速：武器射速 × 超频扳机 × 连杀超频 × 超载核心
       } else {
         startReload();
       }
@@ -3871,6 +4500,38 @@ if (FEATURES.difficulty) {
 } else {
   diffRowEl.classList.add('hidden');
 }
+// 模式按钮绑定（FEATURES.endless）：战役 5 关 / 无尽模式；关闭无尽功能时隐藏整行
+if (FEATURES.endless) {
+  const modeBtns = modeRowEl.querySelectorAll('.diff-btn');
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      endlessChosen = btn.getAttribute('data-mode') === 'endless';
+      modeBtns.forEach(function (b) { b.classList.toggle('sel', b === btn); });
+    });
+  });
+} else {
+  modeRowEl.classList.add('hidden');
+}
+
+// 触屏自动开火开关（FEATURES.autoFire）：偏好存 localStorage（neon_autofire），下次打开自动记住
+function updateAutoFireBtn() {
+  if (!autofireBtn) return;
+  autofireBtn.textContent = '自动开火：' + (touchAutoFire ? '开' : '关');
+  autofireBtn.classList.toggle('sel', touchAutoFire);
+}
+try { touchAutoFire = localStorage.getItem('neon_autofire') === '1'; } catch (e) {}
+updateAutoFireBtn();
+if (FEATURES.autoFire && autofireBtn) {
+  autofireBtn.addEventListener('click', function (e) {
+    if (e) e.preventDefault();
+    touchAutoFire = !touchAutoFire;
+    try { localStorage.setItem('neon_autofire', touchAutoFire ? '1' : '0'); } catch (err) {}
+    updateAutoFireBtn();
+  });
+} else if (autofireRowEl) {
+  autofireRowEl.classList.add('hidden');
+}
+
 // 触屏模式初始化：手机 / 平板自动开启（桌面浏览器 body 不加 touch-mode，触控界面保持隐藏）
 setTouchMode(touchEnabled);
 updateDiffHUD();
