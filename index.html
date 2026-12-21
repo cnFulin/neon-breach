@@ -149,6 +149,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 .pc-name{font-size:19px;font-weight:700;letter-spacing:3px;color:#fff;}
 .pc-desc{font-size:12.5px;line-height:1.6;color:#9db8cc;}
 .pc-own{font-size:10px;letter-spacing:2px;color:rgba(150,190,215,.65);}
+/* ---- 随机奖励卡稀有度（白 / 金 / 彩） ---- */
+.pc-rarity{font-family:var(--num-font);font-size:9px;letter-spacing:3px;color:var(--pc);border:1px solid currentColor;padding:1px 8px;background:rgba(255,255,255,.03);}
+.perk-card.rarity-white{border-color:rgba(215,227,242,.55);}
+.perk-card.rarity-white:hover{border-color:#eaf4ff;box-shadow:0 0 26px -6px rgba(215,227,242,.6),inset 0 0 24px -12px rgba(215,227,242,.5);}
+.perk-card.rarity-gold{border-color:rgba(255,215,94,.75);background:linear-gradient(180deg,rgba(40,30,10,.92),rgba(14,10,4,.94));box-shadow:0 0 24px -10px rgba(255,215,94,.6),inset 0 0 26px -14px rgba(255,215,94,.55);}
+.perk-card.rarity-gold:hover{border-color:#ffe98f;box-shadow:0 0 34px -4px rgba(255,215,94,.8),inset 0 0 26px -10px rgba(255,215,94,.6);}
+.perk-card.rarity-gold .pc-name{color:#fff6d8;}
+.perk-card.rarity-prism{border:2px solid transparent;background:linear-gradient(180deg,rgba(30,16,46,.96),rgba(9,7,24,.97)) padding-box,linear-gradient(120deg,#ff5b6e,#ffd75e,#54ff9f,#39e6ff,#c86bff,#ff5b6e) border-box;box-shadow:0 0 32px -6px rgba(255,122,224,.65),inset 0 0 30px -12px rgba(57,230,255,.5);animation:prismGlow 2.6s linear infinite;}
+.perk-card.rarity-prism:hover{transform:translateY(-5px);border-color:transparent;box-shadow:0 0 40px -2px rgba(255,122,224,.85),inset 0 0 30px -10px rgba(57,230,255,.65);}
+.perk-card.rarity-prism .pc-tag{background:linear-gradient(90deg,#ff8a9a,#ffd75e,#8fffb8,#8ff7ff,#ff9ae8);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.perk-card.rarity-prism .pc-rarity{color:#ffd6f6;border-color:rgba(255,182,236,.75);}
+@keyframes prismGlow{0%{filter:drop-shadow(0 0 10px rgba(255,91,110,.45));}25%{filter:drop-shadow(0 0 12px rgba(255,215,94,.5));}50%{filter:drop-shadow(0 0 12px rgba(84,255,159,.45));}75%{filter:drop-shadow(0 0 12px rgba(57,230,255,.5));}100%{filter:drop-shadow(0 0 10px rgba(255,91,110,.45));}}
 /* ---- 武器切换栏（FEATURES.weapons） ---- */
 #weapon-bar{position:absolute;right:26px;bottom:96px;display:flex;gap:6px;justify-content:flex-end;}
 .w-slot{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.5px;color:rgba(150,190,215,.5);border:1px solid rgba(120,170,200,.22);background:rgba(6,12,24,.55);padding:3px 8px;transition:all .15s ease;}
@@ -364,6 +376,7 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .pc-tag{font-size:9px;letter-spacing:2px;}
   .pc-name{font-size:15px;letter-spacing:2px;}
   .pc-desc{font-size:11px;line-height:1.45;}
+  .pc-rarity{font-size:8px;letter-spacing:2px;padding:0 5px;}
   .stat-row{gap:22px;margin:12px 0 4px;}
   .stat-row>div{font-size:9px;letter-spacing:2px;}
   .stat-row b{font-size:20px;margin-top:3px;}
@@ -572,7 +585,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div class="perk-box">
     <div class="kicker"><span id="perk-kicker">UPGRADE // NEXT SECTOR</span> <b id="perk-next">02</b></div>
     <h2 id="perk-title">选择一项强化</h2>
-    <div class="tagline" id="perk-desc">为下一区块挑选一件强化模块，效果对本局后续战斗持续生效。点击卡片或按 1 / 2 / 3 选择。</div>
+    <div class="tagline" id="perk-desc">选择一张奖励卡，效果对本局后续战斗持续生效。白 = 普通 / 金 = 稀有 / 彩 = 传说，点击卡片或按 1 / 2 / 3 选择。</div>
     <div id="perk-cards"></div>
   </div>
 </div>
@@ -589,18 +602,13 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   </div>
 </div>
 
-<!-- 补给商店（FEATURES.shop）：从暂停菜单进入，用击杀掉落的金币购买武器 / 技能 / 强化 -->
+<!-- 补给商店（FEATURES.shop）：从暂停菜单进入，用击杀掉落的金币购买 / 更换武器（技能与强化改为随机奖励卡，通关 / 击杀首领 / 超载升级获得） -->
 <div id="shop-screen" class="overlay hidden">
   <div class="shop-box">
     <div class="shop-head">
-      <h2>补给商店</h2>
+      <h2>武器商店</h2>
       <div class="shop-gold"><span id="shop-gold-num">0</span></div>
       <button id="shop-close" class="shop-close" type="button">返回</button>
-    </div>
-    <div class="shop-tabs">
-      <button class="shop-tab sel" data-tab="weapon" type="button">武器</button>
-      <button class="shop-tab" data-tab="skill" type="button">技能</button>
-      <button class="shop-tab" data-tab="upgrade" type="button">强化</button>
     </div>
     <div id="shop-list"></div>
     <div id="shop-msg" class="shop-msg"></div>
@@ -666,7 +674,7 @@ const FEATURES = {
   difficulty: true,       // 5: 开局难度选择（简单 / 普通 / 困难）
   bgm: true,              // 5: 程序化电子背景音乐
   boss: true,             // 6: 第 5 关首领「核心守卫」+ 首领血条
-  perks: true,            // 6: 关卡之间三选一强化
+  perks: true,            // 6: 三选一奖励卡（白/金/彩随机强化与技能：过关 / 击杀首领 / 超载升级触发）
   weapons: true,          // 新增: 多武器切换（火麒麟 / 雷神 / 毁灭大炮）；false = 仅火麒麟
   rank: true,             // 新增: 通关结算评级（S / A / B / C + 评分明细）
   touch: true,            // 新增: 触屏控制 + 移动端适配（手机/平板自动启用；false = 强制键鼠模式，不显示触控按钮）
@@ -684,7 +692,8 @@ const FEATURES = {
   dash: true,             // 新增: 主动冲刺技能（E 键 / 触屏冲刺按钮，带冷却，可被「相位推进器」强化缩减冷却）
   touchLayout: true,      // 新增: 触屏按键自定义位置（暂停菜单 → 自定义按键位置，拖动后自动保存）
   gold: true,             // 新增: 击杀掉落金币 + 金币 HUD（商店消费货币）
-  shop: true              // 新增: 补给商店（暂停菜单进入：金币购买武器 / 技能 / 强化，含等级特殊效果与联动）
+  shop: true,             // 新增: 补给商店（暂停菜单进入：金币购买 / 更换武器；技能与强化改为随机奖励卡）
+  levelScaling: true      // 新增: 敌人随关卡成长（血量 / 伤害 / 移速 / 攻速 / 弹速 / 金币，见 LEVEL_GROWTH）
 };
 
 // ==================== 触屏检测（FEATURES.touch：手机 / 平板自动进入触屏模式，桌面浏览器保持键鼠模式） ====================
@@ -2150,151 +2159,268 @@ const DIFF_TABLE = {
 };
 function diff() { return FEATURES.difficulty ? DIFF_TABLE[difficulty] : DIFF_TABLE.normal; }
 
-// ==================== 玩家强化（FEATURES.perks：关卡间三选一，本局内持续生效） ====================
-let maxAmmo = MAG;        // 当前弹夹上限 = MAG + 「扩容弹夹」强化
-let maxHealth = 100;      // 当前生命上限 = 100 + 「纳米装甲」强化
-const playerMods = { dmg: 1, fireRate: 1, reload: 1, speed: 1, lifesteal: 0, dashCd: 1 };
-const perkCounts = {};
-let perkChoices = [];
-const PERKS = [
-  { id: 'dmg', name: '强化弹头', tag: 'DAMAGE', color: '#ff5b6e', desc: '武器伤害 +25%',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>',
-    apply: function () { playerMods.dmg += 0.25; } },
-  { id: 'rate', name: '超频扳机', tag: 'FIRE RATE', color: '#39e6ff', desc: '射速 +15%',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
-    apply: function () { playerMods.fireRate = Math.max(0.5, playerMods.fireRate * 0.85); } },
-  { id: 'mag', name: '扩容弹夹', tag: 'MAGAZINE', color: '#ffb347', desc: '弹夹容量：步枪 +10 / 霰弹 +2 / 轨道 +1',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12"/></svg>',
-    // 注意：choosePerk 里会先把 perkCounts 加 1 再调用 apply，所以这里直接重算当前武器上限即可
-    apply: function () { maxAmmo = weaponMax(curWeapon); } },
-  { id: 'hp', name: '纳米装甲', tag: 'ARMOR', color: '#54ff9f', desc: '生命上限 +25，并回复 25 生命',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.6-3.2 7.7-8 9-4.8-1.3-8-4.4-8-9V6z"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
-    apply: function () { maxHealth += 25; health = Math.min(maxHealth, health + 25); updateHealthHUD(); } },
-  { id: 'reload', name: '快速装填', tag: 'RELOAD', color: '#c86bff', desc: '换弹时间 -25%',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>',
-    apply: function () { playerMods.reload = Math.max(0.45, playerMods.reload * 0.75); } },
-  { id: 'speed', name: '轻量外骨骼', tag: 'SPEED', color: '#ffd75e', desc: '移动与冲刺速度 +12%',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg>',
-    apply: function () { playerMods.speed += 0.12; } },
-  { id: 'leech', name: '汲取模块', tag: 'LEECH', color: '#ff8ad8', desc: '每次击杀回复 6 点生命',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.6A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7 3.2C19 15.5 12 20 12 20z"/><path d="M12 10.5v4M10 12.5h4"/></svg>',
-    apply: function () { playerMods.lifesteal += 6; } },
-  { id: 'dash', name: '相位推进器', tag: 'DASH', color: '#8ff7ff', desc: '主动冲刺冷却时间 -25%（可叠加）',
-    icon: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/></svg>',
-    apply: function () { playerMods.dashCd = Math.max(0.3, playerMods.dashCd * 0.75); } }
-];
+// ==================== 关卡成长（FEATURES.levelScaling） ====================
+// 每深入一关，敌人的血量 / 对玩家伤害 / 移速 / 攻击频率 / 弹速都会提升（与难度倍率、精英倍率相乘）。
+// L = 当前关卡序号（第 1 关 L = 0）；无尽模式从第 5 关之后（L > 4）血量额外加速成长。
+const LEVEL_GROWTH = {
+  hpPerLevel: 0.18,          // 血量：每关 +18%（线性）
+  hpEndlessPerLevel: 0.08,   // 无尽额外成长：L > hpEndlessStart 后每关血量系数再 +8%
+  hpEndlessStart: 4,
+  dmgPerLevel: 0.08,         // 对玩家伤害：每关 +8%
+  spdPerLevel: 0.03, spdMax: 1.5,          // 移速：每关 +3%，最高 +50%
+  ratePerLevel: 0.025, rateMax: 0.35,      // 攻击间隔：每关 -2.5%，最高 -35%（出手更快）
+  bulletPerLevel: 0.015, bulletMax: 1.35,  // 敌方子弹速度：每关 +1.5%，最高 +35%
+  goldPerLevel: 0.04,                      // 击杀掉落金币：每关 +4%
+  clearGoldBase: 30, clearGoldStep: 20     // 清空区域奖励金币 = clearGoldBase + levelIndex × clearGoldStep
+};
+function levelGrowth() {
+  const L = Math.max(0, levelIndex);
+  if (!FEATURES.levelScaling) return { hp: 1, dmg: 1, spd: 1, rate: 1, bullet: 1, gold: 1 };
+  const extra = 1 + LEVEL_GROWTH.hpEndlessPerLevel * Math.max(0, L - LEVEL_GROWTH.hpEndlessStart);
+  return {
+    hp: (1 + LEVEL_GROWTH.hpPerLevel * L) * extra,
+    dmg: 1 + LEVEL_GROWTH.dmgPerLevel * L,
+    spd: Math.min(LEVEL_GROWTH.spdMax, 1 + LEVEL_GROWTH.spdPerLevel * L),
+    rate: 1 - Math.min(LEVEL_GROWTH.rateMax, LEVEL_GROWTH.ratePerLevel * L),
+    bullet: Math.min(LEVEL_GROWTH.bulletMax, 1 + LEVEL_GROWTH.bulletPerLevel * L),
+    gold: 1 + LEVEL_GROWTH.goldPerLevel * L
+  };
+}
 
-// ==================== 金币 & 补给商店（FEATURES.gold / FEATURES.shop） ====================
-// 击杀敌人掉落金币（怪物越强掉得越多），在暂停菜单的「补给商店」消费：
+// ==================== 玩家强化 / 随机奖励卡（FEATURES.perks） ====================
+// 通关 / 击杀首领 / 超载升级时弹出三选一奖励卡：每张卡有 白（普通）/ 金（稀有）/ 彩（传说）三档稀有度，
+// 颜色越高效果越强，彩色卡附带独占质变机制。同名卡抽到更高稀有度自动升阶（白 → 金 → 彩），
+// 已满阶或抽到不高于当前档位的同名卡则折算金币。
+let maxAmmo = MAG;        // 当前弹夹上限（由 weaponMax() 按「扩容弹匣」卡牌实时计算）
+let maxHealth = 100;      // 生命上限（基础 100，本作没有加生命上限的卡牌）
+const playerMods = { dmg: 1, fireRate: 1, reload: 1, speed: 1, lifesteal: 0, dashCd: 1 };
+const rewardTiers = {};   // 已拥有卡牌：{ 模块id: 1=白 / 2=金 / 3=彩 }
+let perkChoices = [];     // 当前三选一的 3 张卡（{ id, rarity, tier, ... }）
+let rewardSource = 'sector';   // 当前奖励来源：'sector' 过关 / 'boss' 首领战利品 / 'levelup' 超载升级
+let rewardQueue = [];     // 待弹出的奖励队列（过关 + 首领同时触发、一次升多级时依次弹出）
+let pendingSectorAdvance = false;   // 过关奖励选完后是否进入下一关（期间夹杂的首领奖励先选完再进关）
+let rewardStats = null;   // 全部已拥有卡牌的效果汇总（recomputeRewardStats() 生成）
+
+// 稀有度权重（按来源区分：过关 / 首领战利品 / 超载升级）与重复折算金币
+const RARITY = {
+  white: { idx: 0, key: 'white', name: '普通', en: 'COMMON', color: '#d7e3f2', goldValue: 30, weight: { sector: 60, boss: 10, levelup: 65 } },
+  gold:  { idx: 1, key: 'gold',  name: '稀有', en: 'RARE',   color: '#ffd75e', goldValue: 60, weight: { sector: 32, boss: 55, levelup: 28 } },
+  prism: { idx: 2, key: 'prism', name: '传说', en: 'LEGEND', color: '#ff7ae0', goldValue: 120, weight: { sector: 8,  boss: 35, levelup: 7  } }
+};
+const RARITY_ORDER = ['white', 'gold', 'prism'];
+
+// 卡面图标（内联 SVG，沿用强化界面的 pc-icon 样式）
+const CARD_ICONS = {
+  spark: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>',
+  bolt: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+  mag: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12"/></svg>',
+  scope: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></svg>',
+  snow: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></svg>',
+  shield: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.6-3.2 7.7-8 9-4.8-1.3-8-4.4-8-9V6z"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  heart: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-9.6A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7 3.2C19 15.5 12 20 12 20z"/><path d="M12 10.5v4M10 12.5h4"/></svg>',
+  coin: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.8a1.8 1.8 0 0 1 0 3.6H10.5a1.8 1.8 0 0 0 0 3.6h4"/></svg>',
+  dash: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/></svg>',
+  pierce: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h16M13 6l6 6-6 6"/><path d="M7 7l-3 5 3 5"/></svg>',
+  gun: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h16l2 3-2 1h-5l-1 3h-3l-1-3H3z"/><path d="M9 16l-1 5h3l1-5"/></svg>',
+  burst: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8"/></svg>',
+  skull: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a8 8 0 0 0-8 8c0 2.8 1.4 4.6 3 5.6V20h10v-3.4c1.6-1 3-2.8 3-5.6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11.5" r="1.4"/><circle cx="15" cy="11.5" r="1.4"/></svg>',
+  pulse: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-7 4 14 3-9 2 2h5"/></svg>',
+  clover: '<svg class="pc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-5-6-9-2-6 2-4 3 0 7 6 0 6 7 10 3 6 0 3-4-1-8-6 0z"/><path d="M12 12c0 4-1 7-3 9"/></svg>'
+};
+
+// 全部奖励卡模块（18 个 × 3 档）：descs[0]=白 / descs[1]=金 / descs[2]=彩，数值与 recomputeRewardStats() 一一对应
+const REWARD_CARDS = [
+  { id: 'warhead', name: '高压弹头', tag: 'DAMAGE', icon: CARD_ICONS.spark,
+    descs: ['武器伤害 +12%', '武器伤害 +22%，爆头伤害额外 +15%', '武器伤害 +32%，每第 5 发子弹必定暴击（×2）'] },
+  { id: 'trigger', name: '超频扳机', tag: 'FIRE RATE', icon: CARD_ICONS.bolt,
+    descs: ['射速 +8%', '射速 +14%，换弹后 1.5 秒内射速 +15%', '射速 +20%，击杀后 1.2 秒内射速 +35%'] },
+  { id: 'mag', name: '扩容弹匣', tag: 'MAGAZINE', icon: CARD_ICONS.mag,
+    descs: ['弹匣容量 +12%', '弹匣容量 +20%，换弹时间 -12%', '弹匣容量 +30%，换弹时间 -25%，切枪 / 换弹后首发不耗弹'] },
+  { id: 'scope', name: '暴击瞄具', tag: 'CRITICAL', icon: CARD_ICONS.scope,
+    descs: ['暴击率 +6%（暴击伤害 ×1.8）', '暴击率 +10%（暴击伤害 ×2.0）', '暴击率 +15%（暴击伤害 ×2.2），暴击命中溅射 2 米内 30 伤害'] },
+  { id: 'cryo', name: '冰冻弹', tag: 'CRYO', icon: CARD_ICONS.snow,
+    descs: ['命中使敌人减速 18%，持续 1 秒', '命中使敌人减速 28%，持续 1.3 秒，对减速目标伤害 +8%', '命中使敌人减速 40%，持续 1.6 秒，击杀减速敌人引发 3.6 米冰爆（50 伤害）'] },
+  { id: 'arc', name: '电弧链', tag: 'ARC', icon: CARD_ICONS.bolt,
+    descs: ['命中时 18% 概率电击最近的另一名敌人（12 伤害）', '命中时 26% 概率电弧跳跃 2 个目标（18 伤害），被电目标减速 20% 持续 0.8 秒', '命中时 34% 概率电弧跳跃 3 个目标（26 伤害），每跳伤害 +10%，被电目标减速 20%'] },
+  { id: 'shield', name: '能量护盾', tag: 'SHIELD', icon: CARD_ICONS.shield,
+    descs: ['获得 25 点护盾，脱战 6 秒后每秒充能 6 点', '获得 40 点护盾，每秒充能 9 点，持盾时受伤 -10%', '获得 55 点护盾，每秒充能 12 点，持盾时受伤 -20%，破盾冲击波 50 伤害'] },
+  { id: 'nano', name: '纳米修复', tag: 'HEAL', icon: CARD_ICONS.heart,
+    descs: ['每秒回复 0.6 点生命', '每秒回复 1.0 点生命，生命低于 40% 时翻倍', '每秒回复 1.5 点生命，生命低于 35% 时翻倍，击杀回复 4 点生命'] },
+  { id: 'magnet', name: '磁力回收', tag: 'GOLD', icon: CARD_ICONS.coin,
+    descs: ['金币磁吸范围 +2 米，金币获取 +10%', '金币磁吸范围 +3.5 米，金币获取 +20%，拾取金币 8% 概率回复 2 点生命', '金币磁吸范围 +5 米，金币获取 +35%，拾取金币 15% 概率触发 2 秒火力超频'] },
+  { id: 'phase', name: '相位推进', tag: 'MOBILITY', icon: CARD_ICONS.dash,
+    descs: ['移动速度 +6%', '移动速度 +10%，冲刺冷却 -20%', '移动速度 +14%，冲刺冷却 -35%，冲刺结束后 1 秒内伤害 +20%'] },
+  { id: 'pierce', name: '贯穿弹', tag: 'PIERCE', icon: CARD_ICONS.pierce,
+    descs: ['子弹可额外穿透 1 个敌人（后续伤害 60%）', '子弹可额外穿透 2 个敌人（后续伤害 70%）', '子弹可额外穿透 3 个敌人（后续伤害 80%，每穿透 +15% 伤害）；自带穿透的武器改为伤害 +40%'] },
+  { id: 'primary', name: '主武器专精', tag: 'PRIMARY', icon: CARD_ICONS.gun,
+    descs: ['主武器伤害 +14%', '主武器伤害 +24%，射速 +10%', '主武器伤害 +35%，射速 +10%，每 10 发返还 1 发弹药（不消耗）'] },
+  { id: 'secondary', name: '副武器专精', tag: 'SECONDARY', icon: CARD_ICONS.gun,
+    descs: ['副武器伤害 +18%', '副武器伤害 +30%，换弹时间 -25%', '副武器伤害 +45%，换弹时间 -25%，副武器击杀为主武器回 2 发弹药'] },
+  { id: 'explosive', name: '爆裂弹头', tag: 'BLAST', icon: CARD_ICONS.burst,
+    descs: ['击杀敌人时爆炸，对 2 米内敌人造成 30 伤害', '击杀爆炸范围 2.6 米、45 伤害，并减速 20%', '击杀爆炸范围 3.2 米、60 伤害，并触发冰缓减速'] },
+  { id: 'hunter', name: '猎手本能', tag: 'HUNTER', icon: CARD_ICONS.skull,
+    descs: ['对精英与首领伤害 +12%', '对精英与首领伤害 +20%，其金币掉落 +30%', '对精英与首领伤害 +30%，其金币掉落 +30%，对首领每 6 发命中触发 3 倍伤害'] },
+  { id: 'lastStand', name: '绝境协议', tag: 'LAST STAND', icon: CARD_ICONS.pulse,
+    descs: ['生命低于 35% 时伤害 +15%', '生命低于 40% 时伤害 +25% 且移速 +10%', '生命低于 45% 时伤害 +35% 且移速 +10%，立即获得 30 点护盾（60 秒冷却）'] },
+  { id: 'streak', name: '连杀引擎', tag: 'STREAK', icon: CARD_ICONS.bolt,
+    descs: ['连杀判定窗口 +1 秒，连杀期间射速 +10%', '连杀判定窗口 +1.5 秒，连杀期间射速 +18%、移速 +8%', '连杀判定窗口 +2 秒，连杀期间射速 +28%、移速 +8%，每 8 连杀触发 2 秒无限弹匣'] },
+  { id: 'lucky', name: '幸运星', tag: 'LUCK', icon: CARD_ICONS.clover,
+    descs: ['血包 / 弹药掉落概率 +20%', '血包 / 弹药掉落概率 +40%，金币获取 +15%', '血包 / 弹药掉落概率 +60%，金币获取 +25%，精英与首领金币 +50%'] }
+];
+function rewardCardById(id) {
+  for (let i = 0; i < REWARD_CARDS.length; i++) if (REWARD_CARDS[i].id === id) return REWARD_CARDS[i];
+  return null;
+}
+function rewardTier(id) { return rewardTiers[id] || 0; }
+
+// 汇总全部已拥有卡牌的效果：任何卡牌被选择后调用；战斗 / HUD 只读 rewardStats
+function recomputeRewardStats() {
+  const S = {
+    dmgMul: 1, headMul: 1, fifthCrit: false,
+    rateMul: 1, postReloadRate: 1, killBoostRate: 1,
+    magMul: 1, reloadMul: 1, freeFirstShot: false,
+    critChance: 0, critMul: 2, critSplash: 0,
+    slowFrac: 0, slowTime: 0, slowedDmgMul: 1, cryoBurst: 0,
+    arcChance: 0, arcJumps: 0, arcDmg: 0, arcSlow: 0, arcSlowT: 0, arcGrow: 0,
+    shieldMax: 0, shieldRegen: 0, shieldDr: 1, shieldBurst: 0, shieldBurstR: 4,
+    regen: 0, regenLowFrac: 0, regenLowMul: 2, killHeal: 0,
+    magnet: 0, goldMul: 1, coinHeal: 0, coinBoost: 0,
+    speedMul: 1, dashCdMul: 1, dashDmgMul: 1,
+    pierceAdd: 0, pierceDmgMul: 1, pierceRamp: 0, pierceWeaponDmg: 1,
+    primaryDmg: 1, primaryRate: 1, primaryRefund: 0,
+    secondaryDmg: 1, secondaryReload: 1, secondaryKillRefill: 0,
+    killExplodeR: 0, killExplodeD: 0, killExplodeSlow: 0,
+    eliteBossDmg: 1, eliteBossGold: 1, bossNuke: 0,
+    lowThresh: 0, lowDmg: 1, lowSpeed: 1, lowShield: 0,
+    streakWindow: 0, streakRate: 1, streakSpeed: 1, streakInfiniteAt: 0,
+    dropMul: 1
+  };
+  const t = rewardTier;
+  // 1 高压弹头
+  if (t('warhead') === 1) { S.dmgMul += 0.12; }
+  else if (t('warhead') === 2) { S.dmgMul += 0.22; S.headMul += 0.15; }
+  else if (t('warhead') === 3) { S.dmgMul += 0.32; S.fifthCrit = true; }
+  // 2 超频扳机
+  if (t('trigger') === 1) { S.rateMul *= 0.926; }
+  else if (t('trigger') === 2) { S.rateMul *= 0.877; S.postReloadRate = 0.87; }
+  else if (t('trigger') === 3) { S.rateMul *= 0.833; S.postReloadRate = 0.87; S.killBoostRate = 0.74; }
+  // 3 扩容弹匣
+  if (t('mag') === 1) { S.magMul *= 1.12; }
+  else if (t('mag') === 2) { S.magMul *= 1.20; S.reloadMul *= 0.88; }
+  else if (t('mag') === 3) { S.magMul *= 1.30; S.reloadMul *= 0.75; S.freeFirstShot = true; }
+  // 4 暴击瞄具
+  if (t('scope') === 1) { S.critChance = 0.06; S.critMul = 1.8; }
+  else if (t('scope') === 2) { S.critChance = 0.10; S.critMul = 2.0; }
+  else if (t('scope') === 3) { S.critChance = 0.15; S.critMul = 2.2; S.critSplash = 30; }
+  // 5 冰冻弹
+  if (t('cryo') === 1) { S.slowFrac = 0.18; S.slowTime = 1.0; }
+  else if (t('cryo') === 2) { S.slowFrac = 0.28; S.slowTime = 1.3; S.slowedDmgMul = 1.08; }
+  else if (t('cryo') === 3) { S.slowFrac = 0.40; S.slowTime = 1.6; S.slowedDmgMul = 1.08; S.cryoBurst = 50; }
+  // 6 电弧链
+  if (t('arc') === 1) { S.arcChance = 0.18; S.arcJumps = 1; S.arcDmg = 12; }
+  else if (t('arc') === 2) { S.arcChance = 0.26; S.arcJumps = 2; S.arcDmg = 18; S.arcSlow = 0.20; S.arcSlowT = 0.8; }
+  else if (t('arc') === 3) { S.arcChance = 0.34; S.arcJumps = 3; S.arcDmg = 26; S.arcSlow = 0.20; S.arcSlowT = 0.8; S.arcGrow = 0.10; }
+  // 7 能量护盾
+  if (t('shield') === 1) { S.shieldMax = 25; S.shieldRegen = 6; }
+  else if (t('shield') === 2) { S.shieldMax = 40; S.shieldRegen = 9; S.shieldDr = 0.9; }
+  else if (t('shield') === 3) { S.shieldMax = 55; S.shieldRegen = 12; S.shieldDr = 0.8; S.shieldBurst = 50; }
+  // 8 纳米修复
+  if (t('nano') === 1) { S.regen = 0.6; }
+  else if (t('nano') === 2) { S.regen = 1.0; S.regenLowFrac = 0.40; }
+  else if (t('nano') === 3) { S.regen = 1.5; S.regenLowFrac = 0.35; S.killHeal = 4; }
+  // 9 磁力回收
+  if (t('magnet') === 1) { S.magnet = 2; S.goldMul *= 1.10; }
+  else if (t('magnet') === 2) { S.magnet = 3.5; S.goldMul *= 1.20; S.coinHeal = 0.08; }
+  else if (t('magnet') === 3) { S.magnet = 5; S.goldMul *= 1.35; S.coinBoost = 0.15; }
+  // 10 相位推进
+  if (t('phase') === 1) { S.speedMul *= 1.06; }
+  else if (t('phase') === 2) { S.speedMul *= 1.10; S.dashCdMul *= 0.80; }
+  else if (t('phase') === 3) { S.speedMul *= 1.14; S.dashCdMul *= 0.65; S.dashDmgMul = 1.20; }
+  // 11 贯穿弹
+  if (t('pierce') === 1) { S.pierceAdd = 1; S.pierceDmgMul = 0.60; S.pierceWeaponDmg = 1.18; }
+  else if (t('pierce') === 2) { S.pierceAdd = 2; S.pierceDmgMul = 0.70; S.pierceWeaponDmg = 1.28; }
+  else if (t('pierce') === 3) { S.pierceAdd = 3; S.pierceDmgMul = 0.80; S.pierceRamp = 0.15; S.pierceWeaponDmg = 1.40; }
+  // 12 主武器专精
+  if (t('primary') === 1) { S.primaryDmg = 1.14; }
+  else if (t('primary') === 2) { S.primaryDmg = 1.24; S.primaryRate = 0.909; }
+  else if (t('primary') === 3) { S.primaryDmg = 1.35; S.primaryRate = 0.909; S.primaryRefund = 10; }
+  // 13 副武器专精
+  if (t('secondary') === 1) { S.secondaryDmg = 1.18; }
+  else if (t('secondary') === 2) { S.secondaryDmg = 1.30; S.secondaryReload = 0.75; }
+  else if (t('secondary') === 3) { S.secondaryDmg = 1.45; S.secondaryReload = 0.75; S.secondaryKillRefill = 2; }
+  // 14 爆裂弹头
+  if (t('explosive') === 1) { S.killExplodeR = 2.0; S.killExplodeD = 30; }
+  else if (t('explosive') === 2) { S.killExplodeR = 2.6; S.killExplodeD = 45; S.killExplodeSlow = 0.20; }
+  else if (t('explosive') === 3) { S.killExplodeR = 3.2; S.killExplodeD = 60; S.killExplodeSlow = 0.20; }
+  // 15 猎手本能
+  if (t('hunter') === 1) { S.eliteBossDmg = 1.12; }
+  else if (t('hunter') === 2) { S.eliteBossDmg = 1.20; S.eliteBossGold = 1.30; }
+  else if (t('hunter') === 3) { S.eliteBossDmg = 1.30; S.eliteBossGold = 1.30; S.bossNuke = 6; }
+  // 16 绝境协议
+  if (t('lastStand') === 1) { S.lowThresh = 0.35; S.lowDmg = 1.15; }
+  else if (t('lastStand') === 2) { S.lowThresh = 0.40; S.lowDmg = 1.25; S.lowSpeed = 1.10; }
+  else if (t('lastStand') === 3) { S.lowThresh = 0.45; S.lowDmg = 1.35; S.lowSpeed = 1.10; S.lowShield = 30; }
+  // 17 连杀引擎
+  if (t('streak') === 1) { S.streakWindow = 1.0; S.streakRate = 0.909; }
+  else if (t('streak') === 2) { S.streakWindow = 1.5; S.streakRate = 0.847; S.streakSpeed = 1.08; }
+  else if (t('streak') === 3) { S.streakWindow = 2.0; S.streakRate = 0.781; S.streakSpeed = 1.08; S.streakInfiniteAt = 8; }
+  // 18 幸运星
+  if (t('lucky') === 1) { S.dropMul = 1.20; }
+  else if (t('lucky') === 2) { S.dropMul = 1.40; S.goldMul *= 1.15; }
+  else if (t('lucky') === 3) { S.dropMul = 1.60; S.goldMul *= 1.25; S.eliteBossGold = S.eliteBossGold * 1.5; }
+
+  rewardStats = S;
+  // 同步到旧有属性对象（伤害 / 射速 / 换弹 / 移速 / 击杀回血 / 冲刺冷却）
+  playerMods.dmg = S.dmgMul;
+  playerMods.fireRate = S.rateMul;
+  playerMods.reload = S.reloadMul;
+  playerMods.speed = S.speedMul;
+  playerMods.lifesteal = S.killHeal;
+  playerMods.dashCd = S.dashCdMul;
+  // 护盾上限：能量护盾卡与「绝境协议·彩」共用同一条护盾条；新获得 / 升级时补满新增部分
+  const newMax = Math.max(S.shieldMax, S.lowShield);
+  if (newMax > shieldMax) shield = Math.min(newMax, shield + (newMax - shieldMax));
+  shieldMax = newMax;
+  if (shield > shieldMax) shield = shieldMax;
+  updateShieldHUD();
+}
+
+// ---- 奖励卡效果换算（战斗 / 掉落 / HUD 统一读取 rewardStats，空值时回退默认值） ----
+function goldGainMul() { return rewardStats ? rewardStats.goldMul : 1; }
+function goldMagnetBonus() { return rewardStats ? rewardStats.magnet : 0; }
+function nanoRegen() {
+  const S = rewardStats;
+  if (!S || !(S.regen > 0)) return 0;
+  let r = S.regen;
+  if (S.regenLowFrac > 0 && health > 0 && health < maxHealth * S.regenLowFrac) r *= S.regenLowMul;
+  return r;
+}
+
+// ==================== 金币 & 武器商店（FEATURES.gold / FEATURES.shop） ====================
+// 击杀敌人掉落金币（怪物越强掉得越多），在暂停菜单的「武器商店」消费：
 //   武器：买下即替换对应槽位（主武器 / 副武器）并自动装备；已拥有的武器可随时免费换回
-//   技能（4 种）与 强化（5 种）：各 3 级，Lv3 解锁特殊效果；部分技能+强化达到 Lv2 时触发「联动效果」
-const SHOP_SKILLS = [
-  { id: 'arc', name: '电弧链', tag: 'ARC', color: '#8ff7ff', max: 3, prices: [60, 110, 170],
-    desc: function (lv) { return '命中时有 ' + Math.round([0.18, 0.26, 0.34][lv - 1] * 100) + '% 概率电击最近的另一名敌人（伤害 ' + [10, 16, 24][lv - 1] + '）'; },
-    special: 'Lv3 特殊：电弧可额外跳跃 1 个目标',
-    synergy: { up: 'amp', name: '过载电弧', text: '联动（电弧链 Lv2 + 高压电容 Lv2）：电弧跳跃 +1，被电目标减速 35% 持续 1 秒' },
-    apply: function () {} },
-  { id: 'cryo', name: '冰冻弹', tag: 'CRYO', color: '#9fd8ff', max: 3, prices: [70, 120, 180],
-    desc: function (lv) { return '命中使敌人减速 ' + Math.round([0.22, 0.32, 0.42][lv - 1] * 100) + '%，持续 1.2 秒'; },
-    special: 'Lv3 特殊：对减速目标伤害 +20%',
-    synergy: { up: 'ampCryo', name: '绝对零度', text: '联动（冰冻弹 Lv2 + 低温增幅 Lv2）：被减速的敌人死亡时爆炸，造成 40 范围伤害' },
-    apply: function () {} },
-  { id: 'shield', name: '能量护盾', tag: 'SHIELD', color: '#c8a0ff', max: 3, prices: [80, 130, 190],
-    desc: function (lv) { return '获得 ' + [25, 40, 55][lv - 1] + ' 点护盾，6 秒未受伤后以每秒 ' + [6, 9, 12][lv - 1] + ' 点充能'; },
-    special: 'Lv3 特殊：护盾破裂时释放冲击波，对周围敌人造成 50 伤害',
-    synergy: { up: 'nano', name: '反射护盾', text: '联动（能量护盾 Lv2 + 纳米修复 Lv2）：护盾存在时受伤 -20%，破裂冲击波范围 +50%' },
-    apply: function () {} },
-  { id: 'magnet', name: '磁力回收', tag: 'MAGNET', color: '#ffd75e', max: 3, prices: [50, 90, 140],
-    desc: function (lv) { return '金币磁吸范围 +' + [2, 3.5, 5][lv - 1] + ' 米，金币获取 +' + [10, 18, 26][lv - 1] + '%'; },
-    special: 'Lv3 特殊：拾取金币有 10% 概率回复 2 点生命',
-    synergy: { up: 'prospect', name: '黄金风暴', text: '联动（磁力回收 Lv2 + 金币探测器 Lv2）：拾取金币有 18% 概率触发 2 秒火力超频' },
-    apply: function () {} }
-];
-const SHOP_UPGRADES = [
-  { id: 'amp', name: '高压电容', tag: 'POWER', color: '#ff8a5c', max: 3, prices: [45, 80, 130],
-    desc: function (lv) { return '武器伤害 +' + [8, 15, 22][lv - 1] + '%'; },
-    special: 'Lv3 特殊：暴击率 +8%（暴击伤害 ×2）',
-    synergy: { skill: 'arc', name: '过载电弧', text: '联动：与「电弧链」搭配（双 Lv2 解锁过载电弧）' },
-    apply: function () {} },
-  { id: 'ampCryo', name: '低温增幅', tag: 'CRYO', color: '#9fd8ff', max: 3, prices: [45, 80, 130],
-    desc: function (lv) { return '减速效果 +' + [10, 18, 26][lv - 1] + '%，对减速敌人伤害 +' + [4, 8, 12][lv - 1] + '%'; },
-    special: 'Lv3 特殊：减速持续时间 +0.5 秒',
-    synergy: { skill: 'cryo', name: '绝对零度', text: '联动：与「冰冻弹」搭配（双 Lv2 解锁绝对零度）' },
-    apply: function () {} },
-  { id: 'nano', name: '纳米修复', tag: 'HEAL', color: '#54ff9f', max: 3, prices: [50, 85, 135],
-    desc: function (lv) { return '每秒回复 ' + [0.5, 1, 1.5][lv - 1] + ' 点生命；护盾充能速度 +' + [15, 30, 45][lv - 1] + '%'; },
-    special: 'Lv3 特殊：生命低于 30% 时，回复速度翻倍',
-    synergy: { skill: 'shield', name: '反射护盾', text: '联动：与「能量护盾」搭配（双 Lv2 解锁反射护盾）' },
-    apply: function () {} },
-  { id: 'mag2', name: '战术弹匣', tag: 'MAG', color: '#39e6ff', max: 3, prices: [40, 75, 120],
-    desc: function (lv) { return '弹匣容量 +' + [15, 25, 35][lv - 1] + '%，换弹速度 +' + [8, 14, 20][lv - 1] + '%'; },
-    special: 'Lv3 特殊：换弹速度额外 +8%',
-    synergy: null,
-    apply: function () {} },
-  { id: 'prospect', name: '金币探测器', tag: 'GOLD', color: '#ffd75e', max: 3, prices: [45, 80, 125],
-    desc: function (lv) { return '金币获取 +' + [15, 28, 40][lv - 1] + '%，拾取金币有 ' + [5, 10, 15][lv - 1] + '% 概率翻倍'; },
-    special: 'Lv3 特殊：精英与首领掉落的金币 +50%',
-    synergy: { skill: 'magnet', name: '黄金风暴', text: '联动：与「磁力回收」搭配（双 Lv2 解锁黄金风暴）' },
-    apply: function () {} }
-];
-let shopSkills = {};
-let shopUpgrades = {};
+//   技能与强化不再出售，改为「随机奖励卡」（见上方 REWARD_CARDS：白 / 金 / 彩三档，过关 / 击败首领 / 超载升级三选一）
 let ownedWeapons = { ak47: true, m9: true };
 let gold = 0;                  // 当前金币
 let goldEarned = 0;            // 本局累计获得金币（统计用）
-let shield = 0;                // 当前护盾值（技能「能量护盾」）
+let shield = 0;                // 当前护盾值（能量护盾卡 / 绝境协议·彩）
 let shieldMax = 0;
 let shieldRegenT = 0;          // 护盾脱战充能延迟计时
-let synergySeen = {};          // 已提示过的联动（避免重复播报）
 const SHIELD_REGEN_DELAY = 6;  // 受伤后多少秒开始充能护盾
-function skillLv(id) { return shopSkills[id] || 0; }
-function upgradeLv(id) { return shopUpgrades[id] || 0; }
-// 联动判定：对应技能与强化都达到 Lv2 即生效
-function synergyOn(skillId) {
-  if (skillId === 'arc') return skillLv('arc') >= 2 && upgradeLv('amp') >= 2;
-  if (skillId === 'cryo') return skillLv('cryo') >= 2 && upgradeLv('ampCryo') >= 2;
-  if (skillId === 'shield') return skillLv('shield') >= 2 && upgradeLv('nano') >= 2;
-  if (skillId === 'magnet') return skillLv('magnet') >= 2 && upgradeLv('prospect') >= 2;
-  return false;
-}
-// ---- 商店效果换算（全部由等级即时计算，购买后立刻生效） ----
-function shopDmgMul() { return 1 + [0, 0.08, 0.15, 0.22][upgradeLv('amp')]; }
-function shopCritChance() { return upgradeLv('amp') >= 3 ? 0.08 : 0; }
-function cryoSlowFrac() {
-  const lv = skillLv('cryo');
-  if (!lv) return 0;
-  const bonus = [0, 0.10, 0.18, 0.26][upgradeLv('ampCryo')];
-  return Math.min(0.72, [0.22, 0.32, 0.42][lv - 1] * (1 + bonus));
-}
-function cryoSlowTime() { return 1.2 + (upgradeLv('ampCryo') >= 3 ? 0.5 : 0); }
-function cryoDmgMul(e) {
-  if (!e || !(e.slowT > 0)) return 1;
-  let m = 1 + [0, 0.04, 0.08, 0.12][upgradeLv('ampCryo')];
-  if (skillLv('cryo') >= 3) m += 0.2;
-  return m;
-}
-function goldGainMul() {
-  return (1 + [0, 0.10, 0.18, 0.26][skillLv('magnet')]) * (1 + [0, 0.15, 0.28, 0.40][upgradeLv('prospect')]);
-}
-function goldMagnetBonus() { return [0, 2, 3.5, 5][skillLv('magnet')]; }
-function nanoRegen() {
-  const lv = upgradeLv('nano');
-  if (!lv) return 0;
-  let r = [0, 0.5, 1, 1.5][lv];
-  if (lv >= 3 && health > 0 && health < maxHealth * 0.3) r *= 2;
-  return r;
-}
-function shieldRegenRate() {
-  const lv = skillLv('shield');
-  if (!lv) return 0;
-  return [6, 9, 12][lv - 1] * (1 + [0, 0.15, 0.30, 0.45][upgradeLv('nano')]);
-}
 
 // ==================== 连杀 / 首领 状态 ====================
 let streakCount = 0;
 let streakTimer = 0;
 let streakBoostT = 0;      // 连杀「火力超频」剩余秒数
 let powerBuffT = 0;        // 拾取「超载核心」剩余秒数
+let freeShotReady = false; // 扩容弹匣·彩：切枪 / 换弹后首发不耗弹待触发
+let primaryShotCount = 0;  // 主武器累计射击数（主武器专精·彩每 10 发返还 1 发）
+let fifthShotCount = 0;    // 累计射击数（高压弹头·彩每第 5 发必定暴击）
+let postReloadBoostT = 0;  // 超频扳机·金 / 彩：换弹后射速加成剩余秒数
+let killBoostT = 0;        // 超频扳机·彩：击杀后射速加成剩余秒数
+let dashBuffT = 0;         // 相位推进·彩：冲刺结束后伤害加成剩余秒数
+let lastStandCdT = 0;      // 绝境协议·彩：自动护盾冷却剩余秒数
+let infiniteAmmoT = 0;     // 连杀引擎·彩：无限弹匣（射击不耗弹）剩余秒数
 let hitstopT = 0;          // 击杀重装/精英/首领时的顿帧计时（秒）
 let bossEnemy = null;
 // ==================== 割草玩法状态（局内升级 / 无尽 / 爆炸桶 / 波次 / 性能） ====================
@@ -2527,7 +2653,7 @@ function updateGoldHUD() {
 let lastShieldKey = '';
 function updateShieldHUD() {
   if (!shieldRowEl) return;
-  const show = FEATURES.shop && shieldMax > 0;
+  const show = shieldMax > 0;   // 护盾条由奖励卡「能量护盾」/「绝境协议·彩」驱动
   shieldRowEl.classList.toggle('hidden', !show);
   if (!show) return;
   const pct = Math.round(clamp(shield / shieldMax, 0, 1) * 100);
@@ -2547,7 +2673,10 @@ function addGold(n) {
 function spawnGold(e, pos, isBoss) {
   if (!FEATURES.gold) return;
   let base = isBoss ? 60 : e.elite ? 18 : e.type === 'chaser' ? 3 : e.type === 'spitter' ? 4 : 9;
-  if (upgradeLv('prospect') >= 3 && (isBoss || e.elite)) base = Math.round(base * 1.5);   // 金币探测器 Lv3
+  // 猎手本能 / 幸运星：精英与首领金币掉落加成
+  if ((isBoss || e.elite) && rewardStats && rewardStats.eliteBossGold > 1) base = Math.round(base * rewardStats.eliteBossGold);
+  // 关卡成长：越深的关卡击杀掉落金币越多
+  base = Math.max(1, Math.round(base * levelGrowth().gold));
   let coinCount = 0;
   for (let i = 0; i < pickups.length; i++) if (pickups[i].type === 'gold') coinCount++;
   if (coinCount >= 26) {
@@ -2556,18 +2685,40 @@ function spawnGold(e, pos, isBoss) {
   }
   spawnPickup(new THREE.Vector3(pos.x + rand(-0.5, 0.5), 0, pos.z + rand(-0.5, 0.5)), 'gold', base);
 }
-// 技能「电弧链」：命中敌人时按概率电击最近的另一名敌人；Lv3 多跳 1 个目标；联动「过载电弧」再 +1 跳并减速
+// 奖励卡范围伤害辅助：以 pos 为圆心，对 radius 内的敌人造成 dmg 伤害（exclude 为已击杀 / 排除的目标）；
+// slowFrac > 0 时附带 1 秒减速。冰冻弹·彩、爆裂弹头、暴击瞄具·彩、能量护盾·彩共用
+function rewardSplash(pos, radius, dmg, exclude, slowFrac) {
+  const list = enemies.slice();
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
+    if (!o.alive || o === exclude) continue;
+    const dx = o.group.position.x - pos.x;
+    const dz = o.group.position.z - pos.z;
+    if (Math.hypot(dx, dz) > radius + o.radius * 0.5) continue;
+    if (slowFrac > 0) {
+      const curMul = o.slowMul === undefined ? 1 : o.slowMul;
+      o.slowMul = Math.min(curMul, 1 - slowFrac);
+      o.slowT = Math.max(o.slowT || 0, 1.0);
+    }
+    const op = new THREE.Vector3(o.group.position.x, o.group.position.y + 0.6, o.group.position.z);
+    const d = Math.round(dmg);
+    o.takeDamage(d, false);
+    dmgPop(op, d, false);
+    spawnSparks(op, 0xffd08a, 6, 3.5);
+  }
+}
+
+// 奖励卡「电弧链」：命中敌人时按概率电击最近的另一名敌人；金 / 彩多跳并减速，彩卡每跳伤害 +10%
 function triggerArc(from, hitPoint) {
-  const lv = skillLv('arc');
-  if (!lv || !FEATURES.shop) return;
+  const S = rewardStats;
+  if (!S || !(S.arcChance > 0)) return;
   const teslaBonus = curW().id === 'tesla' ? 0.08 : 0;   // 电磁手枪：触发电弧的概率 +8%
-  if (Math.random() >= [0, 0.18, 0.26, 0.34][lv] + teslaBonus) return;
-  const syn = synergyOn('arc');
-  const jumps = (lv >= 3 ? 2 : 1) + (syn ? 1 : 0);
-  const dmg = [0, 10, 16, 24][lv];
+  if (Math.random() >= S.arcChance + teslaBonus) return;
+  const jumps = S.arcJumps;
   const hitList = [from];
   let fromPos = hitPoint ? hitPoint.clone() : from.group.position.clone();
   let zapped = false;
+  let dmg = S.arcDmg;
   for (let j = 0; j < jumps; j++) {
     let best = null;
     let bestD = 6.5;
@@ -2580,45 +2731,34 @@ function triggerArc(from, hitPoint) {
     if (!best) break;
     const p2 = new THREE.Vector3(best.group.position.x, best.group.position.y + 0.1, best.group.position.z);
     spawnTracer(fromPos, p2, '#8ff7ff');
-    const killed = best.takeDamage(dmg, false);
-    dmgPop(p2, dmg, false);
-    if (syn) {
-      // 过载电弧：被电目标减速 35% 持续 1 秒
+    const d = Math.round(dmg);
+    const killed = best.takeDamage(d, false);
+    dmgPop(p2, d, false);
+    if (S.arcSlow > 0) {
+      // 金 / 彩：被电目标减速 20% 持续 0.8 秒
       const curMul = best.slowMul === undefined ? 1 : best.slowMul;
-      best.slowMul = Math.min(curMul, 0.65);
-      best.slowT = Math.max(best.slowT || 0, 1.0);
+      best.slowMul = Math.min(curMul, 1 - S.arcSlow);
+      best.slowT = Math.max(best.slowT || 0, S.arcSlowT || 1.0);
     }
     hitList.push(best);
     fromPos = p2;
     zapped = true;
+    dmg *= (1 + S.arcGrow);   // 彩：每跳伤害 +10%
   }
   if (zapped) {
     spawnFlash(fromPos, 0x8ff7ff, 2.2);
     sfx.zap();
   }
 }
-// 护盾破裂：Lv3 释放冲击波（50 范围伤害）；联动「反射护盾」范围 +50%
+// 护盾破裂：能量护盾·彩释放冲击波（4 米内 50 范围伤害）
 function shieldBurst() {
   const pos = new THREE.Vector3(player.x, player.feetY + 1.0, player.z);
   sfx.shieldBreak();
   spawnFlash(pos, 0xc8a0ff, 5);
   spawnRing(pos, 0xc8a0ff);
   shake = Math.min(1, shake + 0.35);
-  if (skillLv('shield') >= 3) {
-    const radius = synergyOn('shield') ? 6 : 4;
-    const list = enemies.slice();
-    for (let i = 0; i < list.length; i++) {
-      const e = list[i];
-      if (!e.alive) continue;
-      const dx = e.group.position.x - player.x;
-      const dz = e.group.position.z - player.z;
-      if (Math.hypot(dx, dz) <= radius) {
-        const ep = new THREE.Vector3(e.group.position.x, e.group.position.y + 0.6, e.group.position.z);
-        e.takeDamage(50, false);
-        dmgPop(ep, 50, false);
-        spawnSparks(ep, 0xc8a0ff, 8, 4);
-      }
-    }
+  if (rewardStats && rewardStats.shieldBurst > 0) {
+    rewardSplash(pos, rewardStats.shieldBurstR, rewardStats.shieldBurst, null, 0);
   }
   updateShieldHUD();
 }
@@ -2995,8 +3135,9 @@ function spawnEnemy(type, elite) {
 
   // ---- 敌人基础属性（改这里调难度）----
   const d = diff();                      // 难度倍率（简单/普通/困难，见 DIFF_TABLE）
-  const hpMul = 1 + levelIndex * 0.07;   // 关卡成长：每深入一关，敌人血量 +7%
-  const spMul = 1 + levelIndex * 0.04;   // 关卡成长：每深入一关，敌人移速 +4%
+  const g = levelGrowth();               // 关卡成长（见 LEVEL_GROWTH：血量 / 伤害 / 移速 / 攻速 / 弹速）
+  const hpMul = g.hp;
+  const spMul = g.spd;
   // 基础血量：近战 chaser 60 / 远程 spitter 90 / 重装 heavy 180 / 首领 boss 1200
   const baseHp = type === 'chaser' ? 60 : type === 'spitter' ? 90 : isBoss ? 1200 : 180;
   const hpVal = Math.max(1, Math.round(baseHp * hpMul * d.hpMul * (isElite ? ELITE_HP_MUL : 1)));
@@ -3018,6 +3159,9 @@ function spawnEnemy(type, elite) {
     maxHp: hpVal,
     // 基础移速（米/秒）：近战 3.4 / 远程 2.0 / 重装 1.3 / 首领 1.0
     speed: (type === 'chaser' ? 3.4 : type === 'spitter' ? 2.0 : isBoss ? 1.0 : 1.3) * spMul * d.spdMul * (isElite ? ELITE_SPEED_MUL : 1),
+    dmgMul: g.dmg,          // 关卡成长：对玩家伤害倍率（近战 / 弹幕 / 子弹统一乘它）
+    rateMul: g.rate,        // 关卡成长：攻击间隔倍率（<1 出手更快）
+    bulletSpdMul: g.bullet, // 关卡成长：敌方子弹速度倍率
     alive: true,
     spawnT: 0.4,
     phase: rand(0, 10),
@@ -3096,22 +3240,36 @@ function killEnemy(e, head) {
   // 局内升级充能（FEATURES.levelUp）：击杀积攒能量，满条立即弹出三选一强化
   if (FEATURES.levelUp) addEnergy((ENERGY_KILL[e.type] || 0) + (e.elite ? ENERGY_KILL.elite : 0));
   if (FEATURES.combatFeedback) registerStreak();   // 连杀播报（双杀/三杀/暴走…）+ 连杀奖励
-  // 联动「绝对零度」：被冰冻弹减速的敌人死亡时爆炸，对 3.6 米内其他敌人造成 40 范围伤害
-  if (FEATURES.shop && synergyOn('cryo') && e.slowT > 0) {
-    const near = enemies.slice();
-    for (let i = 0; i < near.length; i++) {
-      const o = near[i];
-      if (!o.alive || o.group.position.distanceTo(pos) > 3.6) continue;
-      const op = new THREE.Vector3(o.group.position.x, o.group.position.y + 0.6, o.group.position.z);
-      o.takeDamage(40, false);
-      dmgPop(op, 40, false);
-    }
+  const RS = rewardStats;
+  // 冰冻弹·彩「绝对零度」：被冰冻弹减速的敌人死亡时冰爆，对 3.6 米内其他敌人造成 50 范围伤害
+  if (RS && RS.cryoBurst > 0 && e.slowT > 0) {
+    rewardSplash(pos, 3.6, RS.cryoBurst, e, 0);
     spawnFlash(pos, 0x9fd8ff, 5);
     spawnRing(pos, 0x9fd8ff);
     spawnSparks(pos, 0xbfefff, 14, 5);
   }
+  // 爆裂弹头：击杀敌人时爆炸（金 / 彩附带减速）
+  if (RS && RS.killExplodeR > 0) {
+    rewardSplash(pos, RS.killExplodeR, RS.killExplodeD, e, RS.killExplodeSlow);
+    spawnFlash(pos, 0xffb347, 4);
+    spawnSparks(pos, 0xffd08a, 10, 4);
+  }
+  // 副武器专精·彩：副武器击杀为主武器回 2 发弹药
+  if (RS && RS.secondaryKillRefill > 0 && curW().slot === 'secondary') {
+    const pi = weaponIndex(slotWeapon[0]);
+    if (pi >= 0 && pi !== curWeapon) {
+      const pmax = weaponMax(pi);
+      weaponAmmo[pi] = Math.min(pmax, (weaponAmmo[pi] || 0) + RS.secondaryKillRefill);
+    }
+  }
+  // 超频扳机·金 / 彩：击杀后短时间内射速提升
+  if (RS && RS.killBoostRate < 1) killBoostT = 1.2;
   spawnDrops(e, pos, isBoss);
   spawnGold(e, pos, isBoss);   // 金币掉落（FEATURES.gold）
+  // 击败首领：约 0.6 秒后弹出「首领战利品」奖励三选一（保底金色、彩率大幅提升）
+  if (isBoss && FEATURES.perks) {
+    setTimeout(function () { requestReward('boss'); }, 600);
+  }
 }
 
 // 击杀掉落：首领必掉血包 + 超载核心 + 弹药；精英必掉血包 + 50% 额外补给；普通 16% 血包 / 12% 弹药 / 6% 超载
@@ -3129,10 +3287,11 @@ function spawnDrops(e, pos, isBoss) {
     if (dropsOn) spawnPickup(pos.clone().add(new THREE.Vector3(0.6, 0, 0.2)), Math.random() < 0.5 ? 'power' : 'ammo');
     return;
   }
-  if (Math.random() < 0.16) spawnPickup(pos, 'health');
+  const dropMul = rewardStats ? rewardStats.dropMul : 1;   // 幸运星卡牌：掉落概率提升
+  if (Math.random() < 0.16 * dropMul) spawnPickup(pos, 'health');
   if (dropsOn) {
-    if (needAmmo && Math.random() < 0.12) spawnPickup(pos, 'ammo');
-    else if (powerBuffT <= 0 && Math.random() < 0.06) spawnPickup(pos, 'power');
+    if (needAmmo && Math.random() < 0.12 * dropMul) spawnPickup(pos, 'ammo');
+    else if (powerBuffT <= 0 && Math.random() < 0.06 * dropMul) spawnPickup(pos, 'power');
   }
 }
 
@@ -3171,7 +3330,7 @@ function enemyFire(e) {
         py + (i === 0 ? 0 : rand(-0.3, 0.3)),
         from.z + Math.cos(a) * 18
       );
-      spawnProjectile(from, target, 13, 9, true);
+      spawnProjectile(from, target, 13 * e.bulletSpdMul, 9 * e.dmgMul, true);   // 弹速、伤害随关卡成长
     }
     sfx.spit(true);
     return;
@@ -3186,7 +3345,7 @@ function enemyFire(e) {
   );
   // 弹丸参数：spawnProjectile(起点, 目标, 飞行速度, 对玩家伤害, 是否重装弹)
   // 重装弹：速度 11 / 伤害 14；远程弹：速度 15 / 伤害 9
-  spawnProjectile(from, target, heavy ? 11 : 15, heavy ? 14 : 9, heavy);
+  spawnProjectile(from, target, (heavy ? 11 : 15) * e.bulletSpdMul, (heavy ? 14 : 9) * e.dmgMul, heavy);   // 弹速、伤害随关卡成长
   sfx.spit(heavy);
 }
 
@@ -3248,10 +3407,10 @@ function updateEnemies(dt) {
         dvz = s[1] * e.speed;
       }
       e.attackCd -= dt;
-      // 近战攻击：贴近到 1.9 米内造成 12 点伤害，攻击间隔 1.1 秒
+      // 近战攻击：贴近到 1.9 米内造成 12 点基础伤害（× 关卡成长 dmgMul），攻击间隔 1.1 秒（× 关卡成长 rateMul）
       if (dist < 1.9 && e.attackCd <= 0) {
-        e.attackCd = 1.1;
-        damagePlayer(12);
+        e.attackCd = 1.1 * e.rateMul;
+        damagePlayer(12 * e.dmgMul);
         e.flashT = 0.1;
       }
     } else if (e.type === 'spitter') {
@@ -3276,7 +3435,7 @@ function updateEnemies(dt) {
       if (e.attackCd <= 0 && dist < 26) {
         if (hasLOS(gp, new THREE.Vector3(px, player.feetY + 1.15, pz))) {
           enemyFire(e);
-          e.attackCd = rand(2.2, 3.0);
+          e.attackCd = rand(2.2, 3.0) * e.rateMul;
         } else {
           e.attackCd = 0.5;
         }
@@ -3313,7 +3472,7 @@ function updateEnemies(dt) {
         if (hasLOS(gp, new THREE.Vector3(px, player.feetY + 1.15, pz))) {
           e.burst = e.type === 'boss' ? 2 : 3;
           e.burstTimer = 0;
-          e.attackCd = e.type === 'boss' ? rand(2.6, 3.2) : rand(3.6, 4.4);
+          e.attackCd = (e.type === 'boss' ? rand(2.6, 3.2) : rand(3.6, 4.4)) * e.rateMul;   // 关卡成长：攻击间隔缩短
         } else {
           e.attackCd = 0.6;
         }
@@ -3426,23 +3585,23 @@ function applyPickup(p) {
   const type = p.type || 'health';
   const pos = p.mesh.position.clone();
   if (type === 'gold') {
-    // 金币：入账金额 = 面值 × 磁力回收 × 金币探测器；「金币探测器」按等级概率翻倍
-    let gain = Math.max(1, Math.round((p.value || 3) * goldGainMul()));
-    const dbl = [0, 0.05, 0.10, 0.15][upgradeLv('prospect')];
-    if (dbl > 0 && Math.random() < dbl) gain *= 2;
+    // 金币：入账金额 = 面值 × 金币加成（磁力回收 / 幸运星）；磁力回收·金 概率回血，·彩 概率触发火力超频
+    const S = rewardStats;
+    const gain = Math.max(1, Math.round((p.value || 3) * goldGainMul()));
     gold += gain;
     goldEarned += gain;
     updateGoldHUD();
     sfx.coin();
     spawnFlash(pos, 0xffd75e, 1.6);
     dmgPop(pos, '+' + gain, false, 'gold');
-    // 磁力回收 Lv3：拾取金币 10% 概率回复 2 点生命
-    if (skillLv('magnet') >= 3 && health > 0 && health < maxHealth && Math.random() < 0.10) {
+    // 磁力回收·金：拾取金币 8% 概率回复 2 点生命
+    if (S && S.coinHeal > 0 && health > 0 && health < maxHealth && Math.random() < S.coinHeal) {
       health = Math.min(maxHealth, health + 2);
       updateHealthHUD();
+      spawnFlash(pos, 0x54ff9f, 1.8);
     }
-    // 联动「黄金风暴」：拾取金币 18% 概率触发 2 秒火力超频
-    if (synergyOn('magnet') && Math.random() < 0.18) {
+    // 磁力回收·彩：拾取金币 15% 概率触发 2 秒火力超频
+    if (S && S.coinBoost > 0 && Math.random() < S.coinBoost) {
       streakBoostT = Math.max(streakBoostT, 2);
       streakTimer = Math.max(streakTimer, STREAK_WINDOW);
       sfx.boost();
@@ -3473,16 +3632,17 @@ function applyPickup(p) {
 function damagePlayer(d) {
   if (state !== 'playing') return;
   let amt = Math.round(d * diff().dmgMul * 10) / 10;   // 受难度影响：敌人伤害 × 难度倍率
-  // 技能「能量护盾」：优先用护盾吸收伤害；受伤后进入 6 秒脱战充能延迟
-  if (FEATURES.shop && shield > 0) {
+  // 奖励卡「能量护盾」/「绝境协议·彩」：优先用护盾吸收伤害；受伤后进入 6 秒脱战充能延迟
+  if (shield > 0) {
     shieldRegenT = SHIELD_REGEN_DELAY;
-    if (synergyOn('shield')) amt = Math.round(amt * 0.8 * 10) / 10;   // 联动「反射护盾」：持盾减伤 20%
+    const dr = rewardStats ? rewardStats.shieldDr : 1;
+    if (dr < 1) amt = Math.round(amt * dr * 10) / 10;   // 能量护盾·金 / 彩：持盾减伤 10% / 20%
     const absorbed = Math.min(shield, amt);
     shield -= absorbed;
     amt = Math.round((amt - absorbed) * 10) / 10;
     if (shield <= 0.001) {
       shield = 0;
-      shieldBurst();     // 护盾破裂（Lv3 释放冲击波）
+      shieldBurst();     // 护盾破裂（彩卡释放冲击波）
     }
     updateShieldHUD();
     if (amt <= 0) {
@@ -3509,13 +3669,26 @@ function damagePlayer(d) {
 function shoot() {
   if (state !== 'playing' || reloading || switchT > 0) return;
   const w = curW();
-  if (ammo <= 0) {
+  const RS = rewardStats;
+  fifthShotCount++;
+  primaryShotCount++;
+  // 不耗弹判定：连杀引擎·彩（无限弹匣）/ 扩容弹匣·彩（切枪 / 换弹后首发）/ 主武器专精·彩（主武器每 10 发返还 1 发）
+  let freeShot = false;
+  if (infiniteAmmoT > 0) freeShot = true;
+  if (freeShotReady) {
+    if (RS && RS.freeFirstShot) freeShot = true;   // 扩容弹匣·彩：切枪 / 换弹后首发不耗弹
+    freeShotReady = false;
+  }
+  if (RS && RS.primaryRefund > 0 && activeSlot === 0 && primaryShotCount % RS.primaryRefund === 0) freeShot = true;
+  if (ammo <= 0 && !freeShot) {
     sfx.empty();
     startReload();
     return;
   }
-  ammo--;
-  weaponAmmo[curWeapon] = ammo;
+  if (!freeShot) {
+    ammo--;
+    weaponAmmo[curWeapon] = ammo;
+  }
   shotsFired++;
   sfx.shoot(w.id);
   muzzleT = 0.06;
@@ -3558,8 +3731,10 @@ function shoot() {
   const targets = enemyMeshes.concat(obstacleMeshes, barrelMeshes);
   let hitAny = false;
 
-  // 命中结算辅助：按命中点高度判断爆头，伤害乘以「强化弹头」与「超载核心」加成
-  function applyHit(h) {
+  // 命中结算辅助：按命中点高度判断爆头；伤害汇总所有已拥有奖励卡（rewardStats）；
+  // pierceMul 为穿透衰减倍率（第 1 个目标为 1，后续目标由下方穿透循环计算）
+  function applyHit(h, pierceMul) {
+    const pm = pierceMul === undefined ? 1 : pierceMul;
     // 爆炸桶：任意子弹命中即引爆（并挡住子弹，不再穿透）
     const barrel = h.object.userData.barrel;
     if (barrel && barrel.alive) {
@@ -3572,18 +3747,32 @@ function shoot() {
       hitAny = true;
       // 爆头判定：命中点比敌人中心高出 0.22 个单位以上算爆头
       const head = (h.point.y - enemy.group.position.y) > 0.22 * enemy.scale;
-      // 伤害 = 基础 × 强化弹头 × 超载核心 × 商店「高压电容」× 对减速目标加成（低温增幅/冰冻弹 Lv3）
-      let dmg = (head ? w.head : w.body) * playerMods.dmg * shopDmgMul() * cryoDmgMul(enemy) * (powerBuffT > 0 ? PICKUP_POWER_DMG : 1);
-      // 高压电容 Lv3：暴击率 +8%，暴击伤害 ×2（橙色大字飘字）
+      const S = RS || rewardStats;
+      // 伤害 = 基础 × 卡牌总伤害（高压弹头）× 主/副武器专精 × 爆头加成（高压弹头·金 / 彩）
+      //        × 绝境协议（低血） × 相位推进·彩（冲刺后） × 冰冻弹·金/彩（对减速目标）
+      //        × 猎手本能（精英 / 首领） × 贯穿弹（自带穿透武器改为 +伤害） × 穿透衰减 × 超载核心
+      let dmg = (head ? w.head : w.body) * playerMods.dmg * (activeSlot === 0 ? S.primaryDmg : S.secondaryDmg);
+      if (head) dmg *= S.headMul;
+      if (S.lowThresh > 0 && health > 0 && health < maxHealth * S.lowThresh) dmg *= S.lowDmg;
+      if (dashBuffT > 0) dmg *= S.dashDmgMul;
+      if (enemy.slowT > 0) dmg *= S.slowedDmgMul;
+      if (enemy.elite || enemy.type === 'boss') dmg *= S.eliteBossDmg;
+      if (w.pierce) dmg *= S.pierceWeaponDmg;
+      dmg *= pm * (powerBuffT > 0 ? PICKUP_POWER_DMG : 1);
+      // 暴击：暴击瞄具（随机概率 × critMul）、高压弹头·彩（每第 5 发必定 ×2）、猎手本能·彩（对首领每 6 发命中 ×3）
       let crit = false;
-      if (FEATURES.shop && shopCritChance() > 0 && Math.random() < shopCritChance()) { dmg *= 2; crit = true; }
+      if (S.fifthCrit && fifthShotCount % 5 === 0) { dmg *= 2; crit = true; }
+      if (S.critChance > 0 && Math.random() < S.critChance) { dmg *= S.critMul; crit = true; }
+      if (S.bossNuke > 0 && enemy.type === 'boss') {
+        enemy.bossHitCount = (enemy.bossHitCount || 0) + 1;
+        if (enemy.bossHitCount % S.bossNuke === 0) { dmg *= 3; crit = true; }
+      }
       dmg = Math.max(1, Math.round(dmg));
-      // 技能「冰冻弹」：命中给敌人挂减速（持续期间 updateEnemies 按其降低移速）
-      const slowFrac = FEATURES.shop ? cryoSlowFrac() : 0;
-      if (slowFrac > 0) {
+      // 冰冻弹：命中给敌人挂减速（持续期间 updateEnemies 按其降低移速）
+      if (S.slowFrac > 0) {
         const curMul = enemy.slowMul === undefined ? 1 : enemy.slowMul;
-        enemy.slowMul = Math.min(curMul, 1 - slowFrac);
-        enemy.slowT = Math.max(enemy.slowT || 0, cryoSlowTime());
+        enemy.slowMul = Math.min(curMul, 1 - S.slowFrac);
+        enemy.slowT = Math.max(enemy.slowT || 0, S.slowTime);
       }
       const killed = enemy.takeDamage(dmg, head);
       spawnSparks(h.point, enemy.accent, w.pellets > 1 ? 2 : (w.pierce ? 10 : 5), w.pierce ? 5 : 3.2);
@@ -3594,7 +3783,12 @@ function shoot() {
         sfx.hit(head);     // 命中确认音效（爆头音调更高）
         crossFlash();      // 准星闪白反馈
       }
-      if (FEATURES.shop) triggerArc(enemy, h.point);   // 技能「电弧链」/ 联动「过载电弧」
+      // 暴击瞄具·彩：暴击命中溅射 2 米内 30 伤害
+      if (crit && S.critSplash > 0) {
+        rewardSplash(h.point, 2.0, S.critSplash, enemy, 0);
+        spawnFlash(h.point, 0xffb347, 3);
+      }
+      triggerArc(enemy, h.point);   // 奖励卡「电弧链」（未拥有时直接返回）
       return true;
     }
     spawnSparks(h.point, w.pierce ? w.color : 0xffc76a, 4, 2.2);
@@ -3617,16 +3811,32 @@ function shoot() {
     raycaster.set(camPos, dir);
     const hits = raycaster.intersectObjects(targets, false);
     let end = raycaster.ray.at(90, new THREE.Vector3());
-    // 普通武器只结算第一个命中；pierce（轨道炮）逐个穿透敌人，直到撞到掩体/墙为止
-    const maxHits = w.pierce ? hits.length : Math.min(1, hits.length);
+    // 穿透规则：自带穿透的武器（轨道炮）可一直穿透敌人直到撞到掩体 / 墙；
+    // 其他武器默认只结算第一个命中目标，奖励卡「贯穿弹」使其额外穿透 pierceAdd 个敌人：
+    // 每次后续穿透伤害 = 基础 × pierceDmgMul（彩卡再逐次 ×(1 + pierceRamp)）
+    const maxEnemyHits = w.pierce ? Infinity : 1 + (RS ? RS.pierceAdd : 0);
     const pierced = [];   // 已结算过的敌人（射线擦过敌人棱角时同一敌人可能出现多条命中，只算一次伤害）
-    for (let i = 0; i < maxHits; i++) {
+    let enemyHits = 0;
+    for (let i = 0; i < hits.length; i++) {
       const h = hits[i];
       const enemy = h.object.userData.enemy;
       if (enemy && pierced.indexOf(enemy) >= 0) continue;
-      if (enemy) pierced.push(enemy);
       end = h.point;
-      if (!applyHit(h)) break;
+      if (enemy) {
+        if (enemyHits >= maxEnemyHits) break;
+        let mul = 1;
+        if (enemyHits > 0) {
+          const base = w.pierce ? 1 : RS.pierceDmgMul;
+          const ramp = w.pierce ? 0 : RS.pierceRamp;
+          mul = base * Math.pow(1 + ramp, enemyHits - 1);
+        }
+        pierced.push(enemy);
+        enemyHits++;
+        if (!applyHit(h, mul)) break;
+      } else {
+        if (!applyHit(h, 1)) break;
+        if (!w.pierce) break;
+      }
     }
     if (w.pierce) spawnBeam(muzzleWorld, end, w.color);
     else spawnTracer(muzzleWorld, end);
@@ -3636,37 +3846,49 @@ function shoot() {
   if (ammo <= 0) startReload();
 }
 
-// 当前换弹耗时 = 当前武器换弹时间 × 强化倍率（「快速装填」可缩短）× 商店强化「战术弹匣」
+// 当前换弹耗时 = 当前武器换弹时间 × 卡牌换弹倍率（扩容弹匣·金/彩）× 副武器专精·金/彩（仅副武器）
 function reloadDuration() {
   const w = curW();
+  const S = rewardStats;
   let m = playerMods.reload;
-  if (FEATURES.shop) {
-    const lv = upgradeLv('mag2');
-    const cut = [0, 0.08, 0.14, lv >= 3 ? 0.28 : 0.20][lv];
-    m *= Math.max(0.45, 1 - cut);
-  }
+  if (S && activeSlot === 1) m *= S.secondaryReload;
   return w.reload * m;
 }
 
-// 当前实际射击间隔 = 武器射速 × 超频扳机强化 × 连杀「火力超频」× 超载核心
+// 当前实际射击间隔 = 武器射速 × 卡牌射速倍率 × 主武器专精 × 连杀引擎（连杀期间）
+//   × 超频扳机·金/彩（换弹后 / 击杀后短时加成）× 连杀「火力超频」× 超载核心
 function fireInterval() {
-  return curW().fireRate * playerMods.fireRate * (streakBoostT > 0 ? STREAK_BOOST_RATE : 1) * (powerBuffT > 0 ? PICKUP_POWER_RATE : 1);
+  const S = rewardStats;
+  let m = playerMods.fireRate;
+  if (S) {
+    if (activeSlot === 0) m *= S.primaryRate;
+    if (streakCount >= 2) m *= S.streakRate;
+    if (postReloadBoostT > 0) m *= S.postReloadRate;
+    if (killBoostT > 0) m *= S.killBoostRate;
+  }
+  return curW().fireRate * m * (streakBoostT > 0 ? STREAK_BOOST_RATE : 1) * (powerBuffT > 0 ? PICKUP_POWER_RATE : 1);
 }
 
 // ==================== 武器切换逻辑（FEATURES.weapons） ====================
 function curW() { return WEAPONS[curWeapon]; }
-// 某把武器的弹夹上限 = (基础容量 + 「扩容弹夹」层数 × 该武器的 magPerk) × 商店「战术弹匣」加成
+// 某把武器的弹夹上限 = 基础容量 × 卡牌「扩容弹匣」倍率（见 recomputeRewardStats）
 function weaponMax(i) {
   const w = WEAPONS[i];
-  let m = w.magBase + (FEATURES.perks ? (perkCounts.mag || 0) * w.magPerk : 0);
-  if (FEATURES.shop) m = Math.round(m * (1 + [0, 0.15, 0.25, 0.35][upgradeLv('mag2')]));
-  return m;
+  const mul = rewardStats ? rewardStats.magMul : 1;
+  return Math.round(w.magBase * mul);
 }
 // 把所有武器弹夹补满，并同步当前武器的 ammo / maxAmmo（开局、过关、强化后调用）
 function refillWeapons() {
   for (let i = 0; i < WEAPONS.length; i++) weaponAmmo[i] = weaponMax(i);
   maxAmmo = weaponMax(curWeapon);
   ammo = weaponAmmo[curWeapon];
+}
+// 卡牌选择后同步当前弹夹上限（不补弹：上限增加时保留现有弹药数，仅修正 maxAmmo）
+function syncAmmoMax() {
+  maxAmmo = weaponMax(curWeapon);
+  if (ammo > maxAmmo) ammo = maxAmmo;
+  weaponAmmo[curWeapon] = ammo;
+  updateAmmoHUD();
 }
 // 按当前武器切换枪模外观（显示对应枪模、共用枪模变体换色、比例、枪口位置、补光颜色）
 function applyWeaponLook() {
@@ -3743,6 +3965,7 @@ function equipSlot(slot) {
   reloading = false;
   reloadT = 0;
   switchT = 0.28;                        // 切枪动画时长，同时也是切枪后的最短开火延迟
+  freeShotReady = true;                  // 扩容弹匣·彩：切枪后首发不耗弹
   fireTimer = Math.max(fireTimer, 0.28);
   sfx.swap();
   applyWeaponLook();
@@ -3788,6 +4011,8 @@ function updateWeapon(dt) {
       reloading = false;
       ammo = maxAmmo;
       weaponAmmo[curWeapon] = ammo;
+      postReloadBoostT = 1.5;   // 超频扳机·金 / 彩：换弹后 1.5 秒内射速加成
+      freeShotReady = true;     // 扩容弹匣·彩：换弹后首发不耗弹
       updateAmmoHUD();
     }
   }
@@ -3868,8 +4093,14 @@ function updatePlayer(dt) {
   if (dashCdT > 0) dashCdT = Math.max(0, dashCdT - dt);
   // 疾跑：键盘 Shift 或 触屏摇杆推到底（touchSprint）
   const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']) || touchSprint;
-  // 移动速度受「轻量外骨骼」强化影响（playerMods.speed 初始为 1）
-  const speed = (sprinting ? SPRINT : WALK) * playerMods.speed;
+  // 移动速度 = 基础 × 卡牌移速（相位推进）× 连杀引擎（连杀期间）× 绝境协议·金/彩（低血）
+  const S = rewardStats;
+  let spdMul = playerMods.speed;
+  if (S) {
+    if (streakCount >= 2) spdMul *= S.streakSpeed;
+    if (S.lowThresh > 0 && health > 0 && health < maxHealth * S.lowThresh) spdMul *= S.lowSpeed;
+  }
+  const speed = (sprinting ? SPRINT : WALK) * spdMul;
   // 移动输入 = 键盘 WASD + 触屏摇杆（joyX 右为正，joyY 下为正；摇杆向上 = 前进，所以取负）
   let f = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0) - joyY;
   let s = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + joyX;
@@ -3893,9 +4124,10 @@ function updatePlayer(dt) {
   // 主动冲刺（FEATURES.dash）：激活期间按固定方向高速突进，覆盖普通移动（仍受 collideCircle 阻挡）
   if (dashT > 0) {
     dashT = Math.max(0, dashT - dt);
-    const ds = DASH_SPEED * playerMods.speed;
+    const ds = DASH_SPEED * spdMul;
     velX = dashDirX * ds;
     velZ = dashDirZ * ds;
+    if (dashT <= 0 && S && S.dashDmgMul > 1) dashBuffT = 1.0;   // 相位推进·彩：冲刺结束后 1 秒内伤害加成
   }
 
   // 跳跃：键盘 SPACE 或 触屏「跳」按钮按住（touchJump）
@@ -3977,7 +4209,7 @@ function activatePortal() {
   portal.group.visible = true;
   portal.light.intensity = 1.6;
   addScore(250);   // 清空本区域的奖励分
-  const clearGold = 30 + levelIndex * 15;   // 清空区域额外奖励金币（越深越多）
+  const clearGold = LEVEL_GROWTH.clearGoldBase + levelIndex * LEVEL_GROWTH.clearGoldStep;   // 清空区域额外奖励金币（越深越多）
   if (FEATURES.gold) addGold(clearGold);
   sfx.portalOn();
   sfx.sectorClear();
@@ -4081,12 +4313,18 @@ function beginLevel(i, heal, fromTransition) {
   hitstopT = 0;
   dashCdT = 0;
   dashT = 0;
+  freeShotReady = false;
+  postReloadBoostT = 0;
+  killBoostT = 0;
+  dashBuffT = 0;
+  infiniteAmmoT = 0;
+  lastStandCdT = 0;
   perkMode = 'sector';
   levelState = 'fight';
   lastEnemyLeft = spawnQueue.length;
-  // 每关开局：护盾补满（商店技能「能量护盾」），脱战充能延迟归零
+  // 每关开局：护盾补满（奖励卡「能量护盾」/「绝境协议·彩」），脱战充能延迟归零
   shieldRegenT = SHIELD_REGEN_DELAY;
-  if (FEATURES.shop) shield = shieldMax;
+  shield = shieldMax;
   updateShieldHUD();
   updateHealthHUD();
   updateAmmoHUD();
@@ -4318,15 +4556,21 @@ function updateHUDLive(dt) {
     streakTimer -= (dt || 0);
     if (streakTimer <= 0) streakCount = 0;
   }
-  // 增益计时：连杀「火力超频」/ 掉落「超载核心」
+  // 增益计时：连杀「火力超频」/ 掉落「超载核心」/ 卡牌短时射速与冲刺增伤 / 无限弹匣 / 绝境协议护盾冷却
   if (streakBoostT > 0) streakBoostT = Math.max(0, streakBoostT - (dt || 0));
   if (powerBuffT > 0) powerBuffT = Math.max(0, powerBuffT - (dt || 0));
-  // 商店效果：护盾脱战充能（6 秒未受伤后每秒回复）/ 强化「纳米修复」持续回血
-  if (FEATURES.shop) {
+  if (postReloadBoostT > 0) postReloadBoostT = Math.max(0, postReloadBoostT - (dt || 0));
+  if (killBoostT > 0) killBoostT = Math.max(0, killBoostT - (dt || 0));
+  if (dashBuffT > 0) dashBuffT = Math.max(0, dashBuffT - (dt || 0));
+  if (infiniteAmmoT > 0) infiniteAmmoT = Math.max(0, infiniteAmmoT - (dt || 0));
+  if (lastStandCdT > 0) lastStandCdT = Math.max(0, lastStandCdT - (dt || 0));
+  // 奖励卡效果：护盾脱战充能（6 秒未受伤后每秒回复）/ 纳米修复持续回血 / 绝境协议·彩低血自动护盾
+  const RS = rewardStats;
+  if (RS) {
     if (shieldMax > 0 && shield < shieldMax) {
       shieldRegenT = Math.max(0, shieldRegenT - (dt || 0));
-      if (shieldRegenT <= 0) {
-        shield = Math.min(shieldMax, shield + shieldRegenRate() * (dt || 0));
+      if (shieldRegenT <= 0 && RS.shieldRegen > 0) {
+        shield = Math.min(shieldMax, shield + RS.shieldRegen * (dt || 0));
         updateShieldHUD();
       }
     }
@@ -4334,6 +4578,14 @@ function updateHUDLive(dt) {
     if (regen > 0 && health > 0 && health < maxHealth) {
       health = Math.min(maxHealth, health + regen * (dt || 0));
       updateHealthHUD();
+    }
+    // 绝境协议·彩：生命低于阈值时立即获得 30 点护盾（60 秒冷却）
+    if (RS.lowShield > 0 && lastStandCdT <= 0 && health > 0 && health < maxHealth * RS.lowThresh && shield < shieldMax) {
+      lastStandCdT = 60;
+      shield = Math.min(shieldMax, shield + RS.lowShield);
+      updateShieldHUD();
+      spawnFlash(new THREE.Vector3(player.x, player.feetY + 1.0, player.z), 0xc8a0ff, 2.6);
+      sfx.boost();
     }
   }
   // 准星下方连杀/增益进度条（FEATURES.streakReward）
@@ -4344,7 +4596,7 @@ function updateHUDLive(dt) {
       let frac = 0;
       const parts = [];
       let boosted = false;
-      if (streakCount >= 2) { frac = Math.max(frac, streakTimer / STREAK_WINDOW); parts.push('×' + streakCount); }
+      if (streakCount >= 2) { frac = Math.max(frac, streakTimer / (STREAK_WINDOW + (RS ? RS.streakWindow : 0))); parts.push('×' + streakCount); }
       if (streakBoostT > 0) { frac = Math.max(frac, streakBoostT / STREAK_BOOST_TIME); parts.push('超频 ' + streakBoostT.toFixed(1) + 's'); boosted = true; }
       if (powerBuffT > 0) { frac = Math.max(frac, powerBuffT / PICKUP_POWER_TIME); parts.push('超载 ' + powerBuffT.toFixed(1) + 's'); boosted = true; }
       streakFill.style.width = (clamp(frac, 0, 1) * 100).toFixed(1) + '%';
@@ -4422,8 +4674,16 @@ function killPop(head, pts, boss, elite) {
 // ---- 连杀播报（FEATURES.combatFeedback）：STREAK_WINDOW 秒内连续击杀累计连杀数 ----
 // ---- 连杀奖励（FEATURES.streakReward）：每 5 连回血，每 10 连触发 8 秒「火力超频」（射速提升） ----
 function registerStreak() {
-  streakTimer = STREAK_WINDOW;
+  const S = rewardStats;
+  streakTimer = STREAK_WINDOW + (S ? S.streakWindow : 0);   // 连杀引擎：延长连杀判定窗口
   streakCount++;
+  // 连杀引擎·彩：每 8 连杀触发 2 秒无限弹匣（射击不耗弹）
+  if (S && S.streakInfiniteAt > 0 && streakCount % S.streakInfiniteAt === 0) {
+    infiniteAmmoT = 2;
+    sfx.boost();
+    showStreak('无限弹匣', 'INFINITE AMMO · 2秒射击不耗弹 · ×' + streakCount, 5);
+    return;
+  }
   if (FEATURES.streakReward) {
     if (streakCount % 5 === 0 && health > 0 && health < maxHealth) {
       health = Math.min(maxHealth, health + STREAK_HEAL);
@@ -4496,42 +4756,41 @@ function updateBossBar() {
   setText(bossHpText, Math.max(0, Math.ceil(bossEnemy.hp)) + ' / ' + bossEnemy.maxHp);
 }
 
-// ---- 强化三选一（FEATURES.perks） ----
+// ---- 奖励卡 HUD（FEATURES.perks）：显示已拥有卡牌（按稀有度着色，◆ 数 = 档位） ----
 function updatePerkHUD() {
   perkListEl.innerHTML = '';
   if (!FEATURES.perks) {
     perkListEl.classList.add('hidden');
     return;
   }
-  PERKS.forEach(function (p) {
-    const n = perkCounts[p.id] || 0;
-    if (!n) return;
+  REWARD_CARDS.forEach(function (c) {
+    const tier = rewardTiers[c.id] || 0;
+    if (!tier) return;
+    const r = RARITY[RARITY_ORDER[tier - 1]];
     const chip = document.createElement('span');
     chip.className = 'perk-chip';
-    chip.style.color = p.color;
-    chip.style.borderColor = p.color + '66';
-    chip.textContent = p.name + (n > 1 ? ' ×' + n : '');
+    chip.style.color = r.color;
+    chip.style.borderColor = r.color + '66';
+    chip.textContent = c.name + (tier > 1 ? ' ' + '◆'.repeat(tier - 1) : '');
+    chip.title = r.name + ' · ' + c.descs[tier - 1];
     perkListEl.appendChild(chip);
   });
   perkListEl.classList.toggle('hidden', perkListEl.children.length === 0);
 }
 
 function resetPlayerMods() {
-  playerMods.dmg = 1;
-  playerMods.fireRate = 1;
-  playerMods.reload = 1;
-  playerMods.speed = 1;
-  playerMods.lifesteal = 0;
-  playerMods.dashCd = 1;
   dashCdT = 0;
   dashT = 0;
   maxHealth = 100;
-  for (const k in perkCounts) delete perkCounts[k];
+  // 奖励卡全部清空并重置汇总属性
+  for (const k in rewardTiers) delete rewardTiers[k];
+  rewardQueue = [];
+  pendingSectorAdvance = false;
+  rewardSource = 'sector';
+  perkChoices = [];
   // 商店 / 金币 / 双槽武器重置：初始主武器 AK47 + 副武器 M9 手枪
   gold = 0;
   goldEarned = 0;
-  shopSkills = {};
-  shopUpgrades = {};
   ownedWeapons = { ak47: true, m9: true };
   slotWeapon = ['ak47', 'm9'];
   activeSlot = 0;
@@ -4540,11 +4799,10 @@ function resetPlayerMods() {
   shieldMax = 0;
   shieldRegenT = SHIELD_REGEN_DELAY;
   lastShieldKey = '';
-  synergySeen = {};
   shopTab = 'weapon';
   if (shopScreen) shopScreen.classList.add('hidden');
   if (shopMsgEl) shopMsgEl.textContent = '';
-  recomputeShopStats();
+  recomputeRewardStats();   // 同步 playerMods / 护盾上限 / 清空 rewardStats
   updateGoldHUD();
   updateShieldHUD();
   refillWeapons();        // 所有武器弹夹补满，同步 maxAmmo / ammo
@@ -4556,27 +4814,25 @@ function resetPlayerMods() {
   xpLevel = 0;
   pendingLevelUps = 0;
   perkMode = 'sector';
+  streakCount = 0;
+  streakTimer = 0;
   streakBoostT = 0;
   powerBuffT = 0;
   hitstopT = 0;
+  freeShotReady = false;
+  primaryShotCount = 0;
+  fifthShotCount = 0;
+  postReloadBoostT = 0;
+  killBoostT = 0;
+  dashBuffT = 0;
+  lastStandCdT = 0;
+  infiniteAmmoT = 0;
   updateXpHUD();
 }
 
-// ==================== 补给商店（FEATURES.shop） ====================
+// ==================== 武器商店（FEATURES.shop） ====================
+// 只出售 / 切换武器；技能与强化改为「随机奖励卡」（过关 / 击败首领 / 超载升级三选一）
 let shopTab = 'weapon';
-function pips(lv, max) {
-  let s = '';
-  for (let i = 0; i < max; i++) s += i < lv ? '◆' : '◇';
-  return s;
-}
-function recomputeShopStats() {
-  const lv = skillLv('shield');
-  const newMax = lv > 0 ? [25, 40, 55][lv - 1] : 0;
-  if (newMax > shieldMax) shield = Math.min(newMax, shield + (newMax - shieldMax));   // 新获得/升级护盾时补满新增部分
-  shieldMax = newMax;
-  if (shield > shieldMax) shield = shieldMax;
-  updateShieldHUD();
-}
 // 把指定武器换到它对应的槽位并立即手持（弹药补满）；商店购买 / 免费换回共用
 function equipWeaponById(id) {
   const w = weaponById(id);
@@ -4595,6 +4851,7 @@ function equipWeaponById(id) {
   reloading = false;
   reloadT = 0;
   switchT = 0.28;
+  freeShotReady = true;   // 扩容弹匣·彩：换武器后首发不耗弹
   fireTimer = Math.max(fireTimer, 0.28);
   applyWeaponLook();
   updateAmmoHUD();
@@ -4633,118 +4890,36 @@ function equipOwnedWeapon(id) {
   renderShop(shopTab);
   if (shopMsgEl) shopMsgEl.textContent = '已装备 ' + w.name;
 }
-function checkSynergies() {
-  const pairs = [
-    { skill: 'arc', name: '过载电弧' },
-    { skill: 'cryo', name: '绝对零度' },
-    { skill: 'shield', name: '反射护盾' },
-    { skill: 'magnet', name: '黄金风暴' }
-  ];
-  const out = [];
-  for (let i = 0; i < pairs.length; i++) {
-    const p = pairs[i];
-    if (synergyOn(p.skill) && !synergySeen[p.skill]) {
-      synergySeen[p.skill] = true;
-      out.push(p.name);
-    }
-  }
-  return out;
-}
-function afterShopPurchase(msg) {
-  recomputeShopStats();
-  updateGoldHUD();
-  renderShop(shopTab);
-  const unlocked = checkSynergies();
-  if (shopMsgEl) shopMsgEl.textContent = unlocked.length ? '联动解锁：' + unlocked.join(' / ') : msg;
-  if (unlocked.length) sfx.boost();
-}
-function buySkill(id) {
-  if (!FEATURES.shop) return;
-  let d = null;
-  for (let i = 0; i < SHOP_SKILLS.length; i++) if (SHOP_SKILLS[i].id === id) d = SHOP_SKILLS[i];
-  if (!d) return;
-  const lv = skillLv(id);
-  if (lv >= d.max) return;
-  const price = d.prices[lv];
-  if (gold < price) return;
-  gold -= price;
-  shopSkills[id] = lv + 1;
-  sfx.buy();
-  afterShopPurchase('技能「' + d.name + '」升至 LV ' + (lv + 1));
-}
-function buyUpgrade(id) {
-  if (!FEATURES.shop) return;
-  let d = null;
-  for (let i = 0; i < SHOP_UPGRADES.length; i++) if (SHOP_UPGRADES[i].id === id) d = SHOP_UPGRADES[i];
-  if (!d) return;
-  const lv = upgradeLv(id);
-  if (lv >= d.max) return;
-  const price = d.prices[lv];
-  if (gold < price) return;
-  gold -= price;
-  shopUpgrades[id] = lv + 1;
-  sfx.buy();
-  afterShopPurchase('强化「' + d.name + '」升至 LV ' + (lv + 1));
-}
-function renderShop(tab) {
+// 渲染武器商店（只有武器：主武器 / 副武器 两组卡片）
+function renderShop() {
   if (!shopListEl) return;
-  if (tab) shopTab = tab;
-  const tabs = document.querySelectorAll('.shop-tab');
-  for (let i = 0; i < tabs.length; i++) tabs[i].classList.toggle('sel', tabs[i].getAttribute('data-tab') === shopTab);
   let html = '';
-  if (shopTab === 'weapon') {
-    const groups = [
-      { slot: 'primary', idx: 0, title: '主武器 · PRIMARY' },
-      { slot: 'secondary', idx: 1, title: '副武器 · SECONDARY' }
-    ];
-    for (let gi = 0; gi < groups.length; gi++) {
-      const grp = groups[gi];
-      html += '<div class="shop-group"><div class="shop-group-title">' + grp.title + '</div><div class="shop-grid">';
-      for (let wi = 0; wi < WEAPONS.length; wi++) {
-        const w = WEAPONS[wi];
-        if (w.slot !== grp.slot) continue;
-        const equipped = slotWeapon[grp.idx] === w.id;
-        const owned = !!ownedWeapons[w.id];
-        let btn;
-        if (equipped) btn = '<button class="sc-btn" disabled>已装备</button>';
-        else if (owned) btn = '<button class="sc-btn" data-act="equip" data-id="' + w.id + '">装备</button>';
-        else if (gold >= w.price) btn = '<button class="sc-btn buy" data-act="buyweapon" data-id="' + w.id + '">购买 · ' + w.price + ' 金币</button>';
-        else btn = '<button class="sc-btn" disabled>金币不足 · ' + w.price + '</button>';
-        const st = '伤害 ' + w.body + ' / ' + w.head + ' · 弹匣 ' + weaponMax(wi) + ' · 射速 ' + (1 / w.fireRate).toFixed(1) + '/s';
-        html += '<div class="shop-card' + (equipped ? ' on' : '') + '" style="--sc:' + w.color + '">' +
-          '<div class="sc-top"><span class="sc-name">' + w.name + '</span><span class="sc-tag">' + (owned ? '已拥有' : '未拥有') + '</span></div>' +
-          '<div class="sc-en">' + w.en + '</div>' +
-          '<div class="sc-desc">' + w.desc + '</div>' +
-          '<div class="sc-stats">' + st + '</div>' +
-          btn + '</div>';
-      }
-      html += '</div></div>';
-    }
-  } else {
-    const list = shopTab === 'skill' ? SHOP_SKILLS : SHOP_UPGRADES;
-    const act = shopTab === 'skill' ? 'buyskill' : 'buyupgrade';
-    html += '<div class="shop-grid">';
-    for (let i = 0; i < list.length; i++) {
-      const d = list[i];
-      const lv = shopTab === 'skill' ? skillLv(d.id) : upgradeLv(d.id);
-      const maxed = lv >= d.max;
-      const price = maxed ? 0 : d.prices[lv];
-      const nextLv = Math.min(d.max, lv + 1);
-      const desc = maxed ? d.desc(d.max) : d.desc(nextLv);
-      const syn = d.synergy ? synergyOn(shopTab === 'skill' ? d.id : d.synergy.skill) : false;
+  const groups = [
+    { slot: 'primary', idx: 0, title: '主武器 · PRIMARY' },
+    { slot: 'secondary', idx: 1, title: '副武器 · SECONDARY' }
+  ];
+  for (let gi = 0; gi < groups.length; gi++) {
+    const grp = groups[gi];
+    html += '<div class="shop-group"><div class="shop-group-title">' + grp.title + '</div><div class="shop-grid">';
+    for (let wi = 0; wi < WEAPONS.length; wi++) {
+      const w = WEAPONS[wi];
+      if (w.slot !== grp.slot) continue;
+      const equipped = slotWeapon[grp.idx] === w.id;
+      const owned = !!ownedWeapons[w.id];
       let btn;
-      if (maxed) btn = '<button class="sc-btn" disabled>已满级</button>';
-      else if (gold >= price) btn = '<button class="sc-btn buy" data-act="' + act + '" data-id="' + d.id + '">升级 · ' + price + ' 金币</button>';
-      else btn = '<button class="sc-btn" disabled>金币不足 · ' + price + '</button>';
-      html += '<div class="shop-card' + (lv > 0 ? ' on' : '') + '" style="--sc:' + d.color + '">' +
-        '<div class="sc-top"><span class="sc-name">' + d.name + '</span><span class="sc-lv">' + pips(lv, d.max) + '</span></div>' +
-        '<div class="sc-en">' + d.tag + ' · LV ' + lv + ' / ' + d.max + '</div>' +
-        '<div class="sc-desc">' + desc + '</div>' +
-        '<div class="sc-special">' + d.special + '</div>' +
-        (d.synergy ? '<div class="sc-synergy' + (syn ? ' on' : '') + '">' + d.synergy.text + '</div>' : '') +
+      if (equipped) btn = '<button class="sc-btn" disabled>已装备</button>';
+      else if (owned) btn = '<button class="sc-btn" data-act="equip" data-id="' + w.id + '">装备</button>';
+      else if (gold >= w.price) btn = '<button class="sc-btn buy" data-act="buyweapon" data-id="' + w.id + '">购买 · ' + w.price + ' 金币</button>';
+      else btn = '<button class="sc-btn" disabled>金币不足 · ' + w.price + '</button>';
+      const st = '伤害 ' + w.body + ' / ' + w.head + ' · 弹匣 ' + weaponMax(wi) + ' · 射速 ' + (1 / w.fireRate).toFixed(1) + '/s';
+      html += '<div class="shop-card' + (equipped ? ' on' : '') + '" style="--sc:' + w.color + '">' +
+        '<div class="sc-top"><span class="sc-name">' + w.name + '</span><span class="sc-tag">' + (owned ? '已拥有' : '未拥有') + '</span></div>' +
+        '<div class="sc-en">' + w.en + '</div>' +
+        '<div class="sc-desc">' + w.desc + '</div>' +
+        '<div class="sc-stats">' + st + '</div>' +
         btn + '</div>';
     }
-    html += '</div>';
+    html += '</div></div>';
   }
   shopListEl.innerHTML = html;
   if (shopGoldNumEl) setText(shopGoldNumEl, String(gold));
@@ -4761,27 +4936,106 @@ function closeShop() {
   if (shopScreen) shopScreen.classList.add('hidden');
 }
 
-// 生成三选一卡牌并显示强化界面（perkMode='sector' 为过关强化，'levelup' 为局内升级）
-function presentPerkCards() {
-  const pool = PERKS.slice();
+// ==================== 随机奖励卡流程（FEATURES.perks） ====================
+// 触发来源：'sector' 过关奖励 / 'boss' 击败首领的战利品 / 'levelup' 超载升级；
+// 三来源统一走队列 rewardQueue → showRewardScreen(source) → 三选一（白 / 金 / 彩）。
+// 稀有度抽取：按来源权重随机；过关 / 首领保底至少 1 张金卡；超载升级以白卡为主、无保底
+function rollRarity(source) {
+  const src = RARITY.white.weight[source] !== undefined ? source : 'sector';
+  let total = 0;
+  for (let i = 0; i < RARITY_ORDER.length; i++) total += RARITY[RARITY_ORDER[i]].weight[src];
+  let r = Math.random() * total;
+  for (let i = 0; i < RARITY_ORDER.length; i++) {
+    const key = RARITY_ORDER[i];
+    r -= RARITY[key].weight[src];
+    if (r < 0) return key;
+  }
+  return 'white';
+}
+// 生成 3 个不重复模块的奖励选项（每项 { id, name, tag, icon, rarity, tier, desc }）；
+// 优先从「未满阶」的模块里抽，避免中后期一直抽到已满阶卡只能折算金币
+function rollRewardOptions(source) {
+  const src = source === 'boss' || source === 'levelup' ? source : 'sector';
+  const pool = REWARD_CARDS.slice();
   const picks = [];
   while (picks.length < 3 && pool.length > 0) {
-    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    const idxs = [];
+    for (let i = 0; i < pool.length; i++) if (rewardTier(pool[i].id) < 3) idxs.push(i);
+    if (idxs.length === 0) for (let i = 0; i < pool.length; i++) idxs.push(i);
+    const card = pool.splice(idxs[Math.floor(Math.random() * idxs.length)], 1)[0];
+    const key = rollRarity(src);
+    const r = RARITY[key];
+    picks.push({ id: card.id, name: card.name, tag: card.tag, icon: card.icon, rarity: key, tier: r.idx + 1, desc: card.descs[r.idx] });
   }
-  perkChoices = picks;
+  // 保底：过关 / 首领战利品至少 1 张金卡（全白时把随机一张提升为金 / 彩，按来源权重二选一）
+  if ((src === 'sector' || src === 'boss') && picks.length > 0) {
+    let hasRare = false;
+    for (let i = 0; i < picks.length; i++) if (picks[i].tier >= 2) hasRare = true;
+    if (!hasRare) {
+      const k = picks[Math.floor(Math.random() * picks.length)];
+      const gw = RARITY.gold.weight[src];
+      const pw = RARITY.prism.weight[src];
+      const upKey = Math.random() * (gw + pw) < gw ? 'gold' : 'prism';
+      const d = rewardCardById(k.id);
+      k.rarity = upKey;
+      k.tier = RARITY[upKey].idx + 1;
+      k.desc = d.descs[RARITY[upKey].idx];
+    }
+  }
+  return picks;
+}
+
+// 弹出一次奖励三选一界面（调用前应已进入 state='perk' 或过场态）
+function showRewardScreen(source) {
+  rewardSource = source === 'boss' || source === 'levelup' ? source : 'sector';
+  perkMode = rewardSource === 'levelup' ? 'levelup' : 'sector';
+  perkChoices = rollRewardOptions(rewardSource);
+  if (rewardSource === 'sector') {
+    const next = levelIndex + 1;
+    setText(perkNextEl, pad2(next + 1));
+    perkNextEl.classList.remove('hidden');
+    setText(perkKickerEl, 'SECTOR ' + pad2(levelIndex + 1) + ' COMPLETE');
+    setText(perkTitleEl, '区域已肃清');
+    setText(perkDescEl, '选择一张奖励卡 · 白 / 金 / 彩三档稀有度，颜色越高效果越强');
+  } else if (rewardSource === 'boss') {
+    perkNextEl.classList.add('hidden');
+    setText(perkKickerEl, 'WARDEN DOWN // BOSS TROPHY');
+    setText(perkTitleEl, '首领战利品');
+    setText(perkDescEl, '击败首领的额外奖励 · 高稀有度概率大幅提升（保底金色）');
+    sfx.levelUp();
+  } else {
+    perkNextEl.classList.add('hidden');
+    setText(perkKickerEl, 'OVERCHARGE // LEVEL UP');
+    setText(perkTitleEl, '超载升级');
+    setText(perkDescEl, '能量已满 · 选择一张奖励卡继续战斗');
+    sfx.levelUp();
+  }
+  presentPerkCards();
+}
+
+// 渲染当前三选一卡牌（按稀有度着色；底部提示 新卡 / 升阶 / 折算金币）
+function presentPerkCards() {
+  const picks = perkChoices;
   perkCardsEl.innerHTML = '';
   picks.forEach(function (p, i) {
+    const r = RARITY[p.rarity];
     const card = document.createElement('button');
-    card.className = 'perk-card';
-    card.style.setProperty('--pc', p.color);
-    const owned = perkCounts[p.id] || 0;
+    card.className = 'perk-card rarity-' + r.key;
+    card.style.setProperty('--pc', r.color);
+    const owned = rewardTier(p.id);
+    let ownTxt;
+    if (owned >= 3) ownTxt = '已满阶 · 折算 +' + r.goldValue + ' 金币';
+    else if (owned >= p.tier) ownTxt = '已拥有更高档 · 折算 +' + r.goldValue + ' 金币';
+    else if (owned > 0) ownTxt = '升阶 → ' + r.name + '（当前 ' + RARITY[RARITY_ORDER[owned - 1]].name + '）';
+    else ownTxt = '新卡 · ' + r.name + ' · ' + r.en;
     card.innerHTML =
       '<span class="pc-key">' + (i + 1) + '</span>' +
+      '<div class="pc-rarity">' + r.name + ' · ' + r.en + '</div>' +
       p.icon +
       '<div class="pc-tag">' + p.tag + '</div>' +
       '<div class="pc-name">' + p.name + '</div>' +
       '<div class="pc-desc">' + p.desc + '</div>' +
-      (owned > 0 ? '<div class="pc-own">已拥有 ×' + owned + '</div>' : '');
+      '<div class="pc-own">' + ownTxt + '</div>';
     card.addEventListener('click', function () { choosePerk(p); });
     perkCardsEl.appendChild(card);
   });
@@ -4789,30 +5043,18 @@ function presentPerkCards() {
   perkScreen.classList.remove('hidden');
 }
 
-function showPerkScreen() {
-  perkMode = 'sector';
-  const next = levelIndex + 1;
-  setText(perkNextEl, pad2(next + 1));
-  perkNextEl.classList.remove('hidden');
-  setText(perkKickerEl, 'SECTOR ' + pad2(levelIndex + 1) + ' COMPLETE');
-  setText(perkTitleEl, '区域已肃清');
-  setText(perkDescEl, '选择一项强化，继续深入下一区域');
-  presentPerkCards();
+// 请求一次奖励（击杀首领 / 过关 / 超载升级都会调用）：入队后按当前状态决定立即弹出还是稍后处理
+function requestReward(source) {
+  if (!FEATURES.perks) return;
+  rewardQueue.push(source === 'boss' || source === 'levelup' ? source : 'sector');
+  if (state !== 'playing') return;   // 过场 / 暂停 / 已在奖励界面：留给 showPerkScreen / resumeGame / choosePerk 处理
+  if (perkScreen && !perkScreen.classList.contains('hidden')) return;
+  openRewardFromQueue();
 }
 
-// 局内升级（FEATURES.levelUp）：击杀充能满条后立即弹出三选一（游戏暂停，不换关）
-function showLevelUpPerk() {
-  perkMode = 'levelup';
-  perkNextEl.classList.add('hidden');
-  setText(perkKickerEl, 'OVERCHARGE // LEVEL UP');
-  setText(perkTitleEl, '超载升级');
-  setText(perkDescEl, '能量已满 · 选择一项强化继续战斗');
-  presentPerkCards();
-  sfx.levelUp();
-}
-
-function openLevelUpPerk() {
-  if (state !== 'playing') return;
+// 从队列取出下一张奖励并进入暂停选择状态（仅 state='playing' 时调用）
+function openRewardFromQueue() {
+  if (!FEATURES.perks || rewardQueue.length === 0) return false;
   state = 'perk';
   mouseDown = false;
   resetTouchState();
@@ -4820,37 +5062,107 @@ function openLevelUpPerk() {
   velX = 0;
   velZ = 0;
   releasePointerLock();
-  showLevelUpPerk();
+  showRewardScreen(rewardQueue.shift());
+  return true;
+}
+
+// 恢复游戏（关闭暂停菜单 / 关闭商店 / 选完卡）时调用：把排队中的奖励依次弹出，或执行挂起的「进入下一关」
+function flushRewardQueue() {
+  if (state === 'perk') return;
+  if (FEATURES.perks && rewardQueue.length > 0 && state === 'playing') {
+    openRewardFromQueue();
+    return;
+  }
+  if (pendingSectorAdvance && rewardQueue.length === 0) {
+    pendingSectorAdvance = false;
+    perkScreen.classList.add('hidden');
+    state = 'transition';
+    sfx.init();
+    sfx.pickup();
+    beginLevel(levelIndex + 1, true, true);
+    requestLock();
+    setTimeout(function () { fadeEl.classList.remove('on'); }, 100);
+  }
+}
+
+// 过关：进入传送门后（黑色渐隐层之上）弹出过关奖励；若之前已有未处理的首领奖励会先弹首领奖励
+function showPerkScreen() {
+  pendingSectorAdvance = true;
+  if (!FEATURES.perks) {
+    state = 'playing';
+    flushRewardQueue();
+    return;
+  }
+  rewardQueue.push('sector');
+  state = 'playing';
+  if (!openRewardFromQueue()) flushRewardQueue();
+}
+
+// 局内升级（FEATURES.levelUp）：击杀充能满条后立即弹出三选一（游戏暂停，不换关）
+function showLevelUpPerk() {
+  rewardSource = 'levelup';
+  perkMode = 'levelup';
+  rewardQueue.push('levelup');
+  state = 'playing';
+  if (!openRewardFromQueue()) flushRewardQueue();
+}
+
+function openLevelUpPerk() {
+  if (state !== 'playing') return;
+  rewardQueue.push('levelup');
+  openRewardFromQueue();
 }
 
 function choosePerk(p) {
   if (state !== 'perk' || !p) return;
-  perkCounts[p.id] = (perkCounts[p.id] || 0) + 1;   // 先记层数，再应用效果（「扩容弹夹」需要读层数）
-  p.apply();
-  updatePerkHUD();
-  if (perkMode === 'levelup') {
-    // 局内升级：不换关，直接回到战斗；若一次攒了多级则继续弹下一张
-    pendingLevelUps = Math.max(0, pendingLevelUps - 1);
-    perkChoices = [];
-    sfx.pickup();
-    if (pendingLevelUps > 0) {
-      showLevelUpPerk();
-      return;
+  const owned = rewardTier(p.id);
+  const r = RARITY[p.rarity];
+  if (owned >= 3 || owned >= p.tier) {
+    // 重复卡（已满阶 / 抽到不高于当前档位的同名卡）：折算金币
+    const g = r.goldValue;
+    gold += g;
+    goldEarned += g;
+    updateGoldHUD();
+    dmgPop(new THREE.Vector3(player.x, player.feetY + 1.5, player.z), '+' + g, false, 'gold');
+    sfx.coin();
+    if (shopMsgEl) shopMsgEl.textContent = '重复卡牌「' + p.name + '」折算 +' + g + ' 金币';
+  } else {
+    // 新卡或升阶（白 → 金 → 彩）：记录档位并重算全部卡牌效果
+    rewardTiers[p.id] = p.tier;
+    recomputeRewardStats();
+    updatePerkHUD();
+    updateHealthHUD();
+    syncAmmoMax();
+    if (p.tier >= 3) {
+      spawnFlash(new THREE.Vector3(player.x, player.feetY + 1.2, player.z), 0xff7ae0, 3.2);
+      spawnRing(new THREE.Vector3(player.x, player.feetY + 0.15, player.z), 0xff7ae0);
+    } else if (p.tier === 2) {
+      spawnFlash(new THREE.Vector3(player.x, player.feetY + 1.2, player.z), 0xffd75e, 2.6);
     }
-    perkMode = 'sector';
-    perkScreen.classList.add('hidden');
-    state = 'playing';
-    fireTimer = Math.max(fireTimer, 0.2);
-    requestLock();
+    sfx.pickup();
+  }
+  perkChoices = [];
+  if (rewardSource === 'levelup') {
+    pendingLevelUps = Math.max(0, pendingLevelUps - 1);
+    if (pendingLevelUps > 0) rewardQueue.push('levelup');   // 一次升了多级：继续弹下一张
+  }
+  // 队列里还有下一张（一次升多级 / 过关期间击杀首领 / 首领奖励后又过关）：继续弹出
+  if (rewardQueue.length > 0) {
+    showRewardScreen(rewardQueue.shift());
     return;
   }
+  if (pendingSectorAdvance) {
+    // 过关奖励全部选完：进入下一关（黑色渐隐层保持到 beginLevel 完成）
+    state = 'transition';
+    flushRewardQueue();
+    return;
+  }
+  // 回到战斗（首领战利品 / 超载升级）
+  perkMode = 'sector';
   perkScreen.classList.add('hidden');
-  perkChoices = [];
-  sfx.init();
-  sfx.pickup();
-  beginLevel(levelIndex + 1, true, true);
+  state = 'playing';
+  fireTimer = Math.max(fireTimer, 0.2);
   requestLock();
-  setTimeout(function () { fadeEl.classList.remove('on'); }, 100);
 }
 
 function updateDiffHUD() {
@@ -5433,12 +5745,14 @@ function resumeGame() {
     state = 'playing';
     resetTouchState();
     music.start();
+    flushRewardQueue();   // 队列里有待选奖励 / 挂起的下一关时，恢复后立即处理
     return;
   }
   if (document.pointerLockElement === canvas) {
     pauseScreen.classList.add('hidden');
     state = 'playing';
     music.start();
+    flushRewardQueue();
   } else {
     requestLock();
   }
@@ -5456,6 +5770,7 @@ document.addEventListener('pointerlockchange', function () {
       pauseScreen.classList.add('hidden');
       state = 'playing';
       music.start();
+      flushRewardQueue();
     }
   } else {
     if (state === 'playing') pauseGame();
@@ -5493,7 +5808,7 @@ document.getElementById('play-btn').addEventListener('click', function () {
 });
 
 document.getElementById('resume-btn').addEventListener('click', resumeGame);
-// 补给商店：暂停菜单 →「补给商店」；卡片按钮用事件委托统一处理
+// 武器商店：暂停菜单 →「武器商店」；卡片按钮用事件委托统一处理（只有购买 / 装备武器两种操作）
 (function bindShop() {
   const shopBtn = document.getElementById('shop-btn');
   if (shopBtn) shopBtn.addEventListener('click', function () { sfx.init(); openShop(); });
@@ -5507,13 +5822,7 @@ document.getElementById('resume-btn').addEventListener('click', resumeGame);
       const id = btn.getAttribute('data-id');
       if (act === 'equip') equipOwnedWeapon(id);
       else if (act === 'buyweapon') buyWeapon(id);
-      else if (act === 'buyskill') buySkill(id);
-      else if (act === 'buyupgrade') buyUpgrade(id);
     });
-  }
-  const tabs = document.querySelectorAll('.shop-tab');
-  for (let i = 0; i < tabs.length; i++) {
-    tabs[i].addEventListener('click', function () { renderShop(tabs[i].getAttribute('data-tab')); });
   }
 })();
 document.getElementById('restart-btn').addEventListener('click', function () { location.reload(); });
@@ -5660,6 +5969,7 @@ if (FEATURES.autoFire && autofireBtn) {
 // 触屏模式初始化：手机 / 平板自动开启（桌面浏览器 body 不加 touch-mode，触控界面保持隐藏）
 setTouchMode(touchEnabled);
 updateDiffHUD();
+recomputeRewardStats();   // 初始化卡牌汇总属性（rewardStats / playerMods / 护盾上限）
 updatePerkHUD();
 applyWeaponLook();
 updateWeaponBar();
@@ -5670,7 +5980,7 @@ if (!FEATURES.shop) {
   if (sr) sr.classList.add('hidden');
   if (shopScreen) shopScreen.classList.add('hidden');
 } else {
-  renderShop('weapon');   // 预先渲染一次商店，避免第一次打开时闪空
+  renderShop();   // 预先渲染一次武器商店，避免第一次打开时闪空
   if (shopScreen) shopScreen.classList.add('hidden');
 }
 if (!FEATURES.gold) {
