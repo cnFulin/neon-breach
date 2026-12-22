@@ -110,6 +110,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 .dmg-pop.head{font-size:27px;color:#ffd75e;text-shadow:0 0 12px rgba(255,200,70,.95),0 1px 2px rgba(0,0,0,.85);}
 .dmg-pop.crit{font-size:30px;color:#ff8a5c;text-shadow:0 0 14px rgba(255,138,92,.95),0 1px 2px rgba(0,0,0,.85);}
 .dmg-pop.gold{font-size:18px;color:#ffd75e;text-shadow:0 0 12px rgba(255,200,70,.9),0 1px 2px rgba(0,0,0,.85);}
+/* 伤害数字强化（FEATURES.damageNumbers）：暴击专属大字 + 金红渐变 + 「暴击」标签 + 爆裂光环 */
+.dmg-pop.critx{font-size:38px;letter-spacing:1px;color:#ffe27a;background:linear-gradient(180deg,#fff6c2 0%,#ffd75e 36%,#ff8a3c 70%,#ff3b30 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 6px rgba(255,150,60,.95)) drop-shadow(0 0 16px rgba(255,60,40,.6));animation:dmgCritFloat .95s cubic-bezier(.15,.75,.25,1) forwards;}
+.dmg-pop.critx::before{content:'';position:absolute;left:50%;top:50%;width:88px;height:88px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.6) 0%,rgba(255,110,50,.34) 40%,rgba(255,60,40,0) 72%);z-index:-1;pointer-events:none;animation:critBurst .55s ease-out forwards;}
+.dmg-pop.critx::after{content:'暴击';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:-4px;font-size:12px;font-weight:700;letter-spacing:4px;color:#ffe89a;-webkit-text-fill-color:#ffe89a;background:none;text-shadow:0 0 10px rgba(255,170,60,.95),0 1px 2px rgba(0,0,0,.9);white-space:nowrap;}
+@keyframes dmgCritFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-4deg);}14%{opacity:1;transform:translate(-50%,-64%) scale(1.35) rotate(2deg);}32%{transform:translate(-50%,-78%) scale(1.02) rotate(0deg);}100%{opacity:0;transform:translate(-50%,-185%) scale(.9);}}
+@keyframes critBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1;}100%{transform:translate(-50%,-50%) scale(1.55);opacity:0;}}
 @keyframes dmgFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}14%{opacity:1;transform:translate(-50%,-62%) scale(1.15);}30%{transform:translate(-50%,-75%) scale(1);}100%{opacity:0;transform:translate(-50%,-175%) scale(.92);}}
 /* ---- 连杀播报（FEATURES.combatFeedback） ---- */
 #streak{position:absolute;left:0;right:0;top:35%;text-align:center;opacity:0;pointer-events:none;}
@@ -127,6 +133,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 #boss-hp-text{font-family:var(--num-font);letter-spacing:1px;color:#fff;}
 #boss-bar-track{height:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,70,100,.25);overflow:hidden;}
 #boss-bar-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff2d55,#ff6b3c 70%,#ffd75e);box-shadow:0 0 14px rgba(255,70,70,.7);transition:width .12s linear;}
+/* ---- 敌人头顶血条（FEATURES.enemyBars）：DOM 屏幕投影，不创建 Three 对象、不影响战斗随机序列 ---- */
+#enemy-bars{position:absolute;inset:0;overflow:hidden;}
+.enemy-bar{position:absolute;left:0;top:0;width:46px;height:6px;margin-left:-23px;margin-top:-3px;display:none;background:rgba(5,10,18,.82);border:1px solid rgba(255,255,255,.3);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.4);pointer-events:none;will-change:transform;}
+.enemy-bar .eb-fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#54ff9f;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
+.enemy-bar .eb-ward{position:absolute;left:-2px;right:-2px;bottom:100%;margin-bottom:2px;height:4px;display:none;background:rgba(5,10,18,.78);border:1px solid rgba(57,230,255,.4);border-radius:2px;overflow:hidden;}
+.enemy-bar .eb-ward i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#39e6ff,#8ff7ff);box-shadow:0 0 6px rgba(57,230,255,.85);}
+.enemy-bar.elite{width:60px;height:7px;margin-left:-30px;margin-top:-3.5px;border-color:rgba(255,215,94,.65);box-shadow:0 1px 4px rgba(0,0,0,.8),0 0 8px rgba(255,200,70,.35);}
+.enemy-bar.boss{width:104px;height:8px;margin-left:-52px;margin-top:-4px;border-color:rgba(255,100,110,.65);}
+.enemy-bar.mini{width:32px;height:5px;margin-left:-16px;margin-top:-2.5px;}
 /* ---- 已获强化标签 / 难度标签 / 难度选择 / 强化三选一 ---- */
 #perk-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
 .perk-chip{font-size:10px;letter-spacing:1.5px;padding:1px 6px;border:1px solid;background:rgba(255,255,255,.03);white-space:nowrap;}
@@ -378,6 +393,7 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   #killpop-icon{width:34px;height:34px;}
   .dmg-pop{font-size:15px;}
   .dmg-pop.head{font-size:20px;}
+  .dmg-pop.critx{font-size:27px;}
   .overlay{padding:10px;}
   .menu-box{padding:20px 26px;width:min(560px,95vw);}
   .kicker{font-size:9px;letter-spacing:4px;}
@@ -407,6 +423,16 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .perk-actions{margin-top:8px;gap:6px;}
   .pa-btn{font-size:10px;padding:5px 10px;letter-spacing:1px;}
   #sector-mod,#sector-room{font-size:8px;letter-spacing:.5px;margin-top:2px;line-height:1.35;}
+  /* 经典模式（?plain=1）：恢复新增玩法压缩前的移动端奖励界面尺寸 */
+  html.plain-mode .perk-box{padding:16px 20px 18px;}
+  html.plain-mode .perk-box h2{font-size:22px;letter-spacing:5px;margin:4px 0;}
+  html.plain-mode .perk-box .tagline{font-size:12px;line-height:1.55;}
+  html.plain-mode #perk-cards{gap:10px;margin-top:12px;}
+  html.plain-mode .perk-card{padding:12px 10px 10px;gap:6px;}
+  html.plain-mode .pc-icon{width:34px;height:34px;}
+  html.plain-mode .pc-name{font-size:15px;letter-spacing:2px;}
+  html.plain-mode .pc-desc{font-size:11px;line-height:1.45;}
+  html.plain-mode .pc-own{font-size:10px;letter-spacing:2px;}
   .stat-row{gap:22px;margin:12px 0 4px;}
   .stat-row>div{font-size:9px;letter-spacing:2px;}
   .stat-row b{font-size:20px;margin-top:3px;}
@@ -546,6 +572,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div id="announce"><div id="announce-main"></div><div id="announce-sub"></div></div>
   <div id="vignette"></div>
   <div id="lowhp"></div>
+  <div id="enemy-bars"></div>
   <div id="dmg-layer"></div>
 </div>
 
@@ -707,6 +734,7 @@ const shuffle = arr => {
 // 经典模式（旧回归测试用）：URL 带 ?plain=1 或 #plain 时关闭全部新增玩法（关卡词缀 / 奖励界面操作 / 特殊房间 / 新敌人 / 精英词缀 / 词缀武器），
 // 并保证不消耗额外随机数，使旧版数值与随机序列完全一致
 const PLAIN_MODE = /(?:\?|&)plain=1(?:&|$)/.test(location.search) || location.hash === '#plain';
+if (PLAIN_MODE) document.documentElement.classList.add('plain-mode');
 
 // ==================== 功能开关（false = 关闭该功能，其余玩法照常运行、互不影响） ====================
 const FEATURES = {
@@ -3578,8 +3606,8 @@ function spawnEnemy(type, elite, opts) {
     strafeTimer: rand(1, 2.5),
     burst: 0,
     burstTimer: 0,
-    healCd: rand(0.6, 1.4),      // 治疗者下次治疗倒计时
-    summonCd: rand(2.5, 4.5),    // 精英词缀「召唤」下次召唤倒计时
+    healCd: featOn('newEnemies') ? rand(0.6, 1.4) : 0,      // 治疗者下次治疗倒计时（经典模式不消耗随机数）
+    summonCd: (isElite && featOn('eliteAffixes')) ? rand(2.5, 4.5) : 0,    // 精英词缀「召唤」下次召唤倒计时（经典模式不消耗随机数）
     chargeState: 0,              // 冲锋者状态：0 追击 / 1 蓄力 / 2 冲刺 / 3 硬直
     chargeT: 0,                  // 冲锋者当前状态剩余时间
     chargeX: 0,                  // 冲锋冲刺锁定方向（单位向量）
