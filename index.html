@@ -307,6 +307,7 @@ h2.good{color:var(--green);text-shadow:0 0 30px rgba(84,255,159,.5);}
 .weapon-pick-actions .neon-btn{margin-top:0;font-size:15px;padding:12px 34px;letter-spacing:4px;}
 #weapon-pick-screen .menu-box{max-height:94vh;overflow-y:auto;}
 body.touch-mode #weapon-pick-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+body.touch-mode #pause-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 .footnote{margin-top:18px;font-size:12px;letter-spacing:1.5px;color:rgba(150,190,215,.5);}
 .stat-row{display:flex;justify-content:center;gap:42px;margin:26px 0 8px;flex-wrap:wrap;}
 .stat-row>div{font-size:11px;letter-spacing:3px;color:#7fa8c4;}
@@ -445,6 +446,10 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .neon-btn{font-size:14px;padding:10px 34px;margin-top:6px;letter-spacing:4px;}
   .weapon-pick-actions{margin-top:12px;gap:10px;}
   .weapon-pick-actions .neon-btn{font-size:13px;padding:9px 24px;letter-spacing:3px;}
+  #pause-screen .menu-box{padding:12px 20px;max-height:96vh;overflow-y:auto;}
+  #pause-screen .menu-box > div{margin-top:6px !important;}
+  #pause-screen .mini-btn{font-size:12px;padding:6px 18px;}
+  #pause-screen .footnote{margin-top:6px;}
   .footnote{margin-top:10px;font-size:10px;letter-spacing:1px;}
   .diff-row{margin:0 0 6px;gap:6px;}
   .diff-label{font-size:10px;letter-spacing:2px;}
@@ -534,6 +539,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   background:linear-gradient(90deg,#39e6ff,#8ff7ff);border:none;border-radius:6px;}
 .teb-btn.ghost{background:rgba(57,230,255,.08);color:#bfefff;border:1px solid rgba(57,230,255,.35);}
 .mini-btn{font-size:13px;padding:8px 24px;margin-top:0;letter-spacing:3px;}
+.mini-btn.sel{color:#04060d;font-weight:700;background:linear-gradient(90deg,#39e6ff,#8ff7ff);border-color:transparent;box-shadow:0 0 18px rgba(57,230,255,.45);}
 @media (max-height: 520px), (max-width: 900px){
   #xp-row{margin-top:3px;gap:4px;}
   #xp-lv{font-size:8px;letter-spacing:1px;}
@@ -717,6 +723,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
     <div class="tagline">战斗已暂停。点击下方按钮返回战场。</div>
     <button id="resume-btn" class="neon-btn">继续战斗</button>
     <div id="shop-row" style="margin-top:10px;"><button id="shop-btn" class="neon-btn mini-btn" type="button">补给商店</button></div>
+    <div id="aim-row" style="margin-top:10px;"><button id="aimassist-btn" class="neon-btn mini-btn sel" type="button">辅助瞄准：开</button></div>
     <div id="stats-row" class="hidden" style="margin-top:10px;"><button id="stats-btn" class="neon-btn mini-btn" type="button">属性总览</button></div>
     <div id="layout-row" class="touch-only" style="margin-top:10px;"><button id="layout-btn" class="neon-btn mini-btn" type="button">自定义按键位置</button></div>
     <div class="footnote desk-only">按 ESC 会释放鼠标指针</div>
@@ -964,6 +971,8 @@ const perkDescEl = $('perk-desc');
 const modeRowEl = $('mode-row');
 const autofireBtn = $('autofire-btn');
 const autofireRowEl = $('autofire-row');
+const aimAssistBtn = $('aimassist-btn');
+const aimRowEl = $('aim-row');
 const bossBarEl = $('boss-bar');
 const bossBarFill = $('boss-bar-fill');
 const bossHpText = $('boss-hp-text');
@@ -2856,6 +2865,7 @@ let perkMode = 'sector';   // 强化界面模式：'sector' = 过关三选一 / 
 let endless = false;       // 本局是否为无尽模式
 let endlessChosen = false; // 开始界面选择的模式是否为无尽
 let touchAutoFire = false; // 触屏自动开火开关
+let aimAssistOn = true;    // 辅助瞄准开关（FEATURES.aimAssist）：暂停菜单可切换，偏好写入 localStorage
 let barrels = [];          // 当前关卡爆炸桶列表 { group, mesh, x, z, alive }
 let barrelMeshes = [];     // 爆炸桶可被射线命中的网格
 let waveTimer = 0;         // 波次爆发计时
@@ -3872,6 +3882,14 @@ function applyAffixedWeapon(baseId, affixId) {
   const af = weaponAffixById(affixId);
   if (!w || idx < 0 || !af) return;
   const slot = w.slot === 'primary' ? 0 : 1;
+  // 被替换下来的词缀武器先记入词缀库，保证已拾取的词缀武器不会丢失（可在商店随时切回）
+  const prevId = slotWeapon[slot];
+  const prevAf = slotAffix[slot];
+  if (prevAf && prevId) {
+    ownedWeapons[prevId] = true;
+    const prevList = ownedAffixWeapons[prevId] || (ownedAffixWeapons[prevId] = []);
+    if (prevList.indexOf(prevAf.id) < 0) prevList.push(prevAf.id);
+  }
   weaponAmmo[curWeapon] = ammo;          // 记住旧武器剩余子弹
   slotWeapon[slot] = baseId;
   slotAffix[slot] = { id: af.id, effects: af.effects };
@@ -4723,7 +4741,7 @@ function shoot() {
   raycaster.far = 150;
 
   // 辅助瞄准（FEATURES.aimAssist）：准星小锥形范围内有敌人时，把弹道轻微拉向最近的敌人（触屏尤其需要）
-  if (FEATURES.aimAssist && enemies.length > 0) {
+  if (FEATURES.aimAssist && aimAssistOn && enemies.length > 0) {
     let bestDir = null;
     let bestAng = AIM_ASSIST_CONE;
     for (let i = 0; i < enemies.length; i++) {
@@ -7619,6 +7637,26 @@ if (FEATURES.autoFire && autofireBtn) {
   });
 } else if (autofireRowEl) {
   autofireRowEl.classList.add('hidden');
+}
+
+// 辅助瞄准开关（FEATURES.aimAssist）：放在暂停菜单里，偏好写入 localStorage（neon_aimassist），默认开启
+function updateAimAssistBtn() {
+  if (!aimAssistBtn) return;
+  aimAssistBtn.textContent = '辅助瞄准：' + (aimAssistOn ? '开' : '关');
+  aimAssistBtn.classList.toggle('sel', aimAssistOn);
+}
+try { aimAssistOn = localStorage.getItem('neon_aimassist') !== '0'; } catch (e) {}
+updateAimAssistBtn();
+if (FEATURES.aimAssist && aimAssistBtn) {
+  aimAssistBtn.addEventListener('click', function (e) {
+    if (e) e.preventDefault();
+    sfx.init();
+    aimAssistOn = !aimAssistOn;
+    try { localStorage.setItem('neon_aimassist', aimAssistOn ? '1' : '0'); } catch (err) {}
+    updateAimAssistBtn();
+  });
+} else if (aimRowEl) {
+  aimRowEl.classList.add('hidden');
 }
 
 // 触屏模式初始化：手机 / 平板自动开启（桌面浏览器 body 不加 touch-mode，触控界面保持隐藏）
