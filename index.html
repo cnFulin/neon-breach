@@ -536,14 +536,14 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
 }
 /* 屏幕右侧「继续」按钮（击杀全怪后显示，取代传送门过关） */
 #continue-btn{
-  position:fixed;right:60px;top:50%;transform:translateY(-50%);z-index:16;
-  pointer-events:auto;cursor:pointer;font-family:var(--num-font);font-size:18px;letter-spacing:7px;font-weight:700;
-  color:#04060d;background:linear-gradient(90deg,#39e6ff,#8ff7ff);border:none;border-radius:8px;
-  padding:16px 44px;box-shadow:0 0 28px rgba(57,230,255,.5),inset 0 0 24px rgba(255,255,255,.2);
-  opacity:0;transition:opacity .25s;
+  pointer-events:auto;cursor:pointer;font-family:var(--num-font);font-size:11px;letter-spacing:2px;font-weight:700;
+  color:#04060d;background:linear-gradient(90deg,#39e6ff,#8ff7ff);border:1px solid rgba(57,230,255,.55);border-radius:4px;
+  padding:4px 10px;box-shadow:0 0 12px rgba(57,230,255,.4),inset 0 0 10px rgba(255,255,255,.25);
+  opacity:0;transition:opacity .25s;display:inline-block;vertical-align:middle;white-space:nowrap;
 }
 #continue-btn.show{opacity:1;}
-#continue-btn:hover{box-shadow:0 0 38px rgba(57,230,255,.7);color:#02040a;}
+#continue-btn:hover{box-shadow:0 0 18px rgba(57,230,255,.65);color:#02040a;}
+#continue-btn:active{transform:scale(.96);}
 </style>
 </head>
 <body>
@@ -573,7 +573,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
         <div id="score-label">SCORE</div>
         <div id="score-num">0</div>
         <div id="diff-tag">NORMAL</div>
-        <div id="gold-row"><span id="gold-num">0</span></div>
+        <div id="gold-row"><button id="continue-btn" class="hidden" type="button">继续</button><span id="gold-num">0</span></div>
       </div>
     </div>
   </div>
@@ -625,8 +625,6 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div id="dmg-layer"></div>
 </div>
 
-<button id="continue-btn" class="hidden" type="button" onclick="enterPortal()">继续</button>
-
 <!-- 触屏控制层（仅触屏模式显示；FEATURES.touch）：左摇杆 + 右半屏视角 + 右下开火/换枪/冲刺 + 左下跳/换弹 + 暂停；全部可拖动自定义位置 -->
 <div id="touch-ui">
   <div id="touch-look"></div>
@@ -650,7 +648,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div class="menu-box">
     <div class="kicker">机密行动 // NEON BREACH</div>
     <h1>霓虹<span>突袭</span></h1>
-    <div class="tagline">AI 占领了霓虹设施。潜入五个区块，清除所有敌对单位，抵达核心并撤离。</div>
+    <div class="tagline">来一场酣畅淋漓的射击体验吧。</div>
     <div class="controls-grid desk-only">
       <div><span class="k">鼠标</span>瞄准 / 射击</div>
       <div><span class="k">WASD</span>移动</div>
@@ -5159,6 +5157,7 @@ function activatePortal() {
   sfx.sectorClear();
   announce('区域已清空', FEATURES.gold ? '击杀全部敌人 · 金币 +' + clearGold : '击杀全部敌人');
   updateObjective();
+  releasePointerLock();   // 释放鼠标指针锁定，才能点击右侧「继续」按钮
   showContinueBtn();
 }
 
@@ -5180,6 +5179,7 @@ function updatePortal(dt) {
 
 function enterPortal() {
   if (levelState !== 'cleared') return;
+  hideContinueBtn();
   addScore(300);   // 进入传送门的奖励分
   levelState = 'transition';
   state = 'transition';
@@ -5474,7 +5474,7 @@ function updateObjective() {
     enemyLeftEl = $('enemy-left');
     lastEnemyLeft = left;
   } else {
-    objectiveEl.innerHTML = '<span class="count">传送门已激活</span> · 前往撤离';
+    objectiveEl.innerHTML = '<span class="count">区域已清空</span> · 点击右侧「继续」';
     enemyLeftEl = null;
   }
 }
@@ -7251,7 +7251,8 @@ document.addEventListener('pointerlockchange', function () {
       flushRewardQueue();
     }
   } else {
-    if (state === 'playing') pauseGame();
+    // 清关（cleared）后主动释放指针锁定以便点击「继续」按钮，不视为暂停
+    if (state === 'playing' && levelState !== 'cleared') pauseGame();
   }
 });
 
@@ -7263,6 +7264,17 @@ document.addEventListener('pointerlockerror', function () {
     }, 700);
   }
 });
+
+// 清关后右侧「继续」按钮：用 pointerdown 触发（游戏中触屏 touch/click 会被拦截），点击进入下一关
+(function bindContinueBtn() {
+  const btn = document.getElementById('continue-btn');
+  if (!btn) return;
+  btn.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    enterPortal();
+  });
+})();
 
 document.getElementById('play-btn').addEventListener('click', function () {
   sfx.init();
@@ -7368,6 +7380,8 @@ window.addEventListener('mousemove', function (e) {
 
 window.addEventListener('mousedown', function (e) {
   if (e.button !== 0) return;
+  // 点击清关「继续」按钮时不抢指针锁定 / 不触发射击
+  if (e.target && e.target.closest && e.target.closest('#continue-btn')) return;
   if (state === 'playing' && document.pointerLockElement === canvas) {
     mouseDown = true;
     if (fireTimer <= 0 && !reloading && switchT <= 0) {
@@ -7378,7 +7392,8 @@ window.addEventListener('mousedown', function (e) {
         startReload();
       }
     }
-  } else if (state === 'playing' && document.pointerLockElement !== canvas) {
+  } else if (state === 'playing' && document.pointerLockElement !== canvas && levelState !== 'cleared') {
+    // 清关后（cleared）保持指针自由，方便点击「继续」按钮
     requestLock();
   }
 });
