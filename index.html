@@ -145,6 +145,22 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 /* ---- 已获强化标签 / 难度标签 / 难度选择 / 强化三选一 ---- */
 #perk-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
 .perk-chip{font-size:10px;letter-spacing:1.5px;padding:1px 6px;border:1px solid;background:rgba(255,255,255,.03);white-space:nowrap;}
+/* ---- 属性总览（FEATURES.statsPanel）：暂停面板按钮切换显示总体属性总值 ---- */
+#stats-view{display:none;}
+#pause-screen.stats-open #stats-view{display:block;}
+#pause-screen.stats-open .menu-box > :not(#stats-view){display:none!important;}
+#stats-view h2{margin-top:0;}
+#stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin:14px 0 4px;text-align:left;max-height:min(58vh,calc(100vh - 260px));overflow-y:auto;padding-right:4px;scrollbar-color:rgba(57,230,255,.4) rgba(255,255,255,.05);scrollbar-width:thin;}
+#stats-grid::-webkit-scrollbar{width:6px;}
+#stats-grid::-webkit-scrollbar-thumb{background:rgba(57,230,255,.38);border-radius:3px;}
+#stats-grid::-webkit-scrollbar-track{background:rgba(255,255,255,.05);}
+.stat-item{padding:8px 11px;background:linear-gradient(180deg,rgba(14,24,42,.85),rgba(6,11,22,.88));border:1px solid rgba(57,230,255,.22);}
+.stat-label{font-family:var(--num-font);font-size:10px;letter-spacing:2px;color:#7fa8c4;}
+.stat-value{font-family:var(--num-font);font-size:18px;font-weight:700;letter-spacing:1px;color:#f2fdff;margin-top:2px;text-shadow:0 0 14px rgba(57,230,255,.4);white-space:nowrap;}
+.stat-sub{font-size:9.5px;letter-spacing:.5px;color:rgba(150,190,215,.65);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#stats-back-btn{margin-top:12px;}
+body.touch-mode #stats-grid{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+body.touch-mode #stats-grid *{touch-action:pan-y;}
 #diff-tag{font-family:var(--num-font);font-size:9px;letter-spacing:3px;color:#7fa8c4;margin-top:2px;}
 .diff-row{display:flex;justify-content:center;align-items:center;gap:8px;margin:2px 0 8px;}
 .diff-label{font-size:11px;letter-spacing:3px;color:#7fa8c4;margin-right:6px;}
@@ -190,6 +206,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 .perk-card.rarity-prism:hover{transform:translateY(-5px);border-color:transparent;box-shadow:0 0 40px -2px rgba(255,122,224,.85),inset 0 0 30px -10px rgba(57,230,255,.65);}
 .perk-card.rarity-prism .pc-tag{background:linear-gradient(90deg,#ff8a9a,#ffd75e,#8fffb8,#8ff7ff,#ff9ae8);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .perk-card.rarity-prism .pc-rarity{color:#ffd6f6;border-color:rgba(255,182,236,.75);}
+/* 商店随机强化·黄铜卡（FEATURES.shopUpgrades）：黄金 / 彩色沿用上方 rarity-gold / rarity-prism 样式 */
+.perk-card.rarity-bronze{border-color:rgba(217,160,102,.7);background:linear-gradient(180deg,rgba(38,24,12,.94),rgba(14,8,4,.96));box-shadow:0 0 24px -10px rgba(217,160,102,.55),inset 0 0 26px -14px rgba(217,160,102,.45);}
+.perk-card.rarity-bronze:hover{border-color:#f0be8a;box-shadow:0 0 34px -4px rgba(217,160,102,.75),inset 0 0 26px -10px rgba(217,160,102,.55);}
+.perk-card.rarity-bronze .pc-name{color:#ffe4c7;}
+.perk-card.rarity-bronze .pc-rarity{color:#e8bb8d;border-color:rgba(217,160,102,.65);}
 @keyframes prismGlow{0%{filter:drop-shadow(0 0 10px rgba(255,91,110,.45));}25%{filter:drop-shadow(0 0 12px rgba(255,215,94,.5));}50%{filter:drop-shadow(0 0 12px rgba(84,255,159,.45));}75%{filter:drop-shadow(0 0 12px rgba(57,230,255,.5));}100%{filter:drop-shadow(0 0 10px rgba(255,91,110,.45));}}
 /* ---- 黑市契约卡（FEATURES.specialRooms：黑市关奖励，收益与代价并存） ---- */
 .perk-card.rarity-pact{border-color:rgba(200,107,255,.8);background:linear-gradient(180deg,rgba(28,12,44,.94),rgba(10,6,22,.96));box-shadow:0 0 24px -10px rgba(200,107,255,.65),inset 0 0 26px -14px rgba(200,107,255,.55);}
@@ -231,6 +252,7 @@ body.touch-mode #shop-list,body.touch-mode #shop-list *{touch-action:pan-y;}
 body.touch-mode #shop-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 .shop-group-title{font-family:var(--num-font);font-size:10px;letter-spacing:3px;color:#7fa8c4;margin:4px 0 6px;text-align:left;}
 .shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;}
+.shop-grid.one{grid-template-columns:1fr;}
 .shop-card{position:relative;display:flex;flex-direction:column;gap:5px;padding:10px 11px 10px;background:linear-gradient(180deg,rgba(14,24,42,.9),rgba(6,11,22,.92));border:1px solid rgba(120,170,200,.24);text-align:left;transition:border-color .15s ease,box-shadow .15s ease;}
 .shop-card.on{border-color:var(--sc,#39e6ff);box-shadow:inset 0 0 22px -12px var(--sc,#39e6ff);}
 .shop-card .sc-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;}
@@ -330,11 +352,22 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   background:conic-gradient(rgba(2,6,14,.82) calc(var(--p,0) * 1turn), rgba(2,6,14,0) 0);}
 #touch-dash-cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
   font-family:var(--num-font);font-size:22px;color:#dff6ff;text-shadow:0 0 8px rgba(0,0,0,.9);}
-/* 跳 / 换弹（图标）：左下角，摇杆右侧 */
+/* 跳 / 换弹（图标）：旧版默认位置（左下角，摇杆右侧）；正常模式下的右侧新位置与大小见下方可调区 */
 #touch-jump{left:160px;bottom:20px;width:60px;height:60px;color:#d9ffe9;border-color:rgba(84,255,159,.5);}
 #touch-jump.on{background:radial-gradient(circle at 35% 30%,rgba(84,255,159,.45),rgba(15,90,55,.6));border-color:#a9ffd0;box-shadow:0 0 22px rgba(84,255,159,.45);color:#fff;}
 #touch-reload{left:160px;bottom:90px;width:60px;height:60px;color:#ecdfff;border-color:rgba(200,107,255,.5);}
 #touch-reload.on,#touch-reload.flash{background:radial-gradient(circle at 35% 30%,rgba(200,107,255,.42),rgba(70,25,110,.6));border-color:#e2b8ff;box-shadow:0 0 22px rgba(200,107,255,.45);color:#fff;}
+/* ==================== 跳 / 换弹按钮：右侧布局 + 大小可调（自行修改区） ==================== */
+/* 改法：只改下面每个按钮里的三个数字即可（单位 px）：
+     --tb-size : 按钮直径（改大/改小后，内部图标会自动等比缩放）
+     right     : 距屏幕右边的距离（数字越大越靠左）
+     bottom    : 距屏幕底边的距离（数字越大越靠上）
+   注意：若在「暂停菜单 → 自定义按键位置」里拖动过该按钮，会优先使用拖动保存的位置（点「恢复默认」回到这里）。
+   仅供正常模式使用；plain 调试模式保持旧版左下角布局。 */
+html:not(.plain-mode) #touch-jump{--tb-size:60px;right:272px;bottom:84px;left:auto;width:var(--tb-size);height:var(--tb-size);}
+html:not(.plain-mode) #touch-jump .tico{width:calc(var(--tb-size) * .4333);height:calc(var(--tb-size) * .4333);}
+html:not(.plain-mode) #touch-reload{--tb-size:60px;right:272px;bottom:16px;left:auto;width:var(--tb-size);height:var(--tb-size);}
+html:not(.plain-mode) #touch-reload .tico{width:calc(var(--tb-size) * .4333);height:calc(var(--tb-size) * .4333);}
 #touch-pause{left:20px;bottom:164px;width:46px;height:46px;font-size:14px;letter-spacing:0;border-radius:12px;}
 /* 触屏模式下右下角武器栏可以直接点击切换武器（加大触控面积，并上移到开火按钮上方避免遮挡） */
 /* 关键：HUD 必须抬到全屏触摸层（#touch-ui, z-index 8）之上，否则武器栏点击会被 #touch-look 全屏层挡住；
@@ -457,6 +490,12 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .sc-special,.sc-synergy{font-size:9px;}
   .sc-btn{font-size:10px;padding:5px 4px;letter-spacing:1px;}
   .shop-msg{font-size:10px;margin-top:4px;min-height:13px;}
+  #stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 6px;margin:8px 0 2px;max-height:40vh;}
+  .stat-item{padding:5px 7px;}
+  .stat-label{font-size:8px;letter-spacing:1px;}
+  .stat-value{font-size:14px;margin-top:1px;}
+  .stat-sub{font-size:8px;margin-top:1px;}
+  #stats-back-btn{margin-top:6px;}
 }
 /* ---- 割草强化：局内升级能量条 / 连杀进度条 / 命中反馈 / 触屏自动开火 ---- */
 #xp-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
@@ -659,17 +698,24 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
     <div class="tagline">战斗已暂停。点击下方按钮返回战场。</div>
     <button id="resume-btn" class="neon-btn">继续战斗</button>
     <div id="shop-row" style="margin-top:10px;"><button id="shop-btn" class="neon-btn mini-btn" type="button">补给商店</button></div>
+    <div id="stats-row" class="hidden" style="margin-top:10px;"><button id="stats-btn" class="neon-btn mini-btn" type="button">属性总览</button></div>
     <div id="layout-row" class="touch-only" style="margin-top:10px;"><button id="layout-btn" class="neon-btn mini-btn" type="button">自定义按键位置</button></div>
     <div class="footnote desk-only">按 ESC 会释放鼠标指针</div>
     <div class="footnote touch-only">点击「继续战斗」返回战场 · 可自定义触屏按键位置</div>
+    <div id="stats-view">
+      <h2>属性总览</h2>
+      <div class="tagline">当前生效的总体属性 · 含奖励卡 / 商店强化 / 契约与词缀</div>
+      <div id="stats-grid"></div>
+      <button id="stats-back-btn" class="neon-btn mini-btn" type="button">返回暂停菜单</button>
+    </div>
   </div>
 </div>
 
-<!-- 补给商店（FEATURES.shop）：从暂停菜单进入，用击杀掉落的金币购买 / 更换武器（技能与强化改为随机奖励卡，通关 / 击杀首领 / 超载升级获得） -->
+<!-- 补给商店（FEATURES.shop）：从暂停菜单进入，用击杀掉落的金币购买 / 更换武器；FEATURES.shopUpgrades 开启时追加金币购买「随机强化」三选一 -->
 <div id="shop-screen" class="overlay hidden">
   <div class="shop-box">
     <div class="shop-head">
-      <h2>武器商店</h2>
+      <h2 id="shop-title">武器商店</h2>
       <div class="shop-gold"><span id="shop-gold-num">0</span></div>
       <button id="shop-close" class="shop-close" type="button">返回</button>
     </div>
@@ -770,7 +816,9 @@ const FEATURES = {
   eliteAffixes: true,     // 新增: 精英词缀（自爆 / 护盾 / 召唤，见 ELITE_AFFIXES）
   affixDrops: true,       // 新增: 词缀武器掉落（首领必掉、精英 10%，见 WEAPON_AFFIXES）
   enemyBars: true,        // 新增: 敌人头顶血条（普通 / 精英 / 首领 / 精英护盾条）
-  damageNumbers: true     // 新增: 伤害数字强化（暴击专属大字 + 「暴击」标签 + 爆裂光环；爆炸桶伤害也显示数字）
+  damageNumbers: true,    // 新增: 伤害数字强化（暴击专属大字 + 「暴击」标签 + 爆裂光环；爆炸桶伤害也显示数字）
+  shopUpgrades: true,     // 新增: 商店随机强化（金币购买，黄铜 / 黄金 / 彩色三档，从生命 / 弹匣 / 攻击 / 暴击率 / 暴击伤害中随机提升，无上限）
+  statsPanel: true        // 新增: 暂停菜单「属性总览」（点击后展示全部强化汇总的总体属性；开启后左上角不再显示强化标签）
 };
 // 新增玩法统一判定：功能开关开启且非 ?plain=1 经典模式时生效（运行时切换 FEATURES.xxx 也会即时生效）
 function featOn(name) { return !!FEATURES[name] && !PLAIN_MODE; }
@@ -902,8 +950,13 @@ const shopGoldNumEl = $('shop-gold-num');
 const shieldRowEl = $('shield-row');
 const shieldFillEl = $('shield-fill');
 const shopScreen = $('shop-screen');
+const shopTitleEl = $('shop-title');
 const shopListEl = $('shop-list');
 const shopMsgEl = $('shop-msg');
+const statsRowEl = $('stats-row');
+const statsBtn = $('stats-btn');
+const statsGridEl = $('stats-grid');
+const statsBackBtn = $('stats-back-btn');
 const rankBoxEl = $('rank-box');
 const rankLetterEl = $('rank-letter');
 const rankTitleEl = $('rank-title');
@@ -2428,7 +2481,7 @@ function applySpecialRoom(id) {
 // 颜色越高效果越强，彩色卡附带独占质变机制。同名卡抽到更高稀有度自动升阶（白 → 金 → 彩），
 // 已满阶或抽到不高于当前档位的同名卡则折算金币。
 let maxAmmo = MAG;        // 当前弹夹上限（由 weaponMax() 按「扩容弹匣」卡牌实时计算）
-let maxHealth = 100;      // 生命上限（基础 100，本作没有加生命上限的卡牌）
+let maxHealth = 100;      // 生命上限（基础 100，商店随机强化「角色生命值」可无限提高）
 const playerMods = { dmg: 1, fireRate: 1, reload: 1, speed: 1, lifesteal: 0, dashCd: 1 };
 const rewardTiers = {};   // 已拥有卡牌：{ 模块id: 1=白 / 2=金 / 3=彩 }
 let perkChoices = [];     // 当前三选一的 3 张卡（{ id, rarity, tier, ... }）
@@ -2583,7 +2636,7 @@ function recomputeRewardStats() {
     dmgMul: 1, headMul: 1, fifthCrit: false,
     rateMul: 1, postReloadRate: 1, killBoostRate: 1,
     magMul: 1, reloadMul: 1, freeFirstShot: false,
-    critChance: 0, critMul: 2, critSplash: 0,
+    critChance: 0, critMul: 2, critDmgMul: 1, critSplash: 0,
     slowFrac: 0, slowTime: 0, slowedDmgMul: 1, cryoBurst: 0,
     arcChance: 0, arcJumps: 0, arcDmg: 0, arcSlow: 0, arcSlowT: 0, arcGrow: 0,
     shieldMax: 0, shieldRegen: 0, shieldDr: 1, shieldBurst: 0, shieldBurstR: 4,
@@ -2678,6 +2731,13 @@ function recomputeRewardStats() {
     const cs = cardSetById(awakenedSetIds[i]);
     if (cs) cs.apply(S);
   }
+  // 商店随机强化（FEATURES.shopUpgrades）：无上限累加，线性叠加到对应汇总属性；未开启 / 经典模式恒为 0 加成
+  if (featOn('shopUpgrades')) {
+    S.dmgMul *= 1 + (shopUpgrades.dmg || 0);
+    S.magMul *= 1 + (shopUpgrades.mag || 0);
+    S.critChance += (shopUpgrades.crit || 0);
+    S.critDmgMul = 1 + (shopUpgrades.critDmg || 0);
+  }
 
   rewardStats = S;
   // 同步到旧有属性对象（伤害 / 射速 / 换弹 / 移速 / 击杀回血 / 冲刺冷却）
@@ -2693,6 +2753,13 @@ function recomputeRewardStats() {
   shieldMax = newMax;
   if (shield > shieldMax) shield = shieldMax;
   updateShieldHUD();
+  // 生命上限 = 基础 100 + 商店随机强化「角色生命值」；上限提高时立即回复等量生命，其他重算不改变生命值
+  const newMaxHealth = 100 + (featOn('shopUpgrades') ? (shopUpgrades.hp || 0) : 0);
+  if (newMaxHealth !== maxHealth) {
+    if (newMaxHealth > maxHealth && health > 0) health = Math.min(newMaxHealth, health + (newMaxHealth - maxHealth));
+    maxHealth = newMaxHealth;
+    if (health > maxHealth) health = maxHealth;
+  }
 }
 
 // ---- 奖励卡效果换算（战斗 / 掉落 / HUD 统一读取 rewardStats，空值时回退默认值） ----
@@ -4607,16 +4674,17 @@ function shoot() {
       dmg *= pm * (powerBuffT > 0 ? PICKUP_POWER_DMG : 1);
       // 关卡词缀 / 黑市契约：武器伤害乘区（dmgMul，如狂战协议 / 玻璃契约；经典模式恒为 1）
       dmg *= modMul('dmgMul');
-      // 暴击：暴击瞄具（随机概率 × critMul）、高压弹头·彩（每第 5 发必定 ×2）、猎手本能·彩（对首领每 6 发命中 ×3）
+      // 暴击：暴击瞄具（随机概率 × critMul）、高压弹头·彩（每第 5 发必定 ×2）、猎手本能·彩（对首领每 6 发命中 ×3）；
+      // 商店「暴击伤害」强化通过 S.critDmgMul 放大全部暴击伤害（默认 1）
       let crit = false;
-      if (S.fifthCrit && fifthShotCount % 5 === 0) { dmg *= 2; crit = true; }
-      // 暴击率 = 奖励卡（暴击瞄具）+ 关卡词缀·契约（玻璃大炮 / 猎杀契约）+ 词缀武器「致命」；经典模式后两项为 0
+      if (S.fifthCrit && fifthShotCount % 5 === 0) { dmg *= 2 * S.critDmgMul; crit = true; }
+      // 暴击率 = 奖励卡（暴击瞄具）+ 关卡词缀·契约（玻璃大炮 / 猎杀契约）+ 词缀武器「致命」+ 商店「暴击率」强化；经典模式后三项为 0
       const afNow = featOn('affixDrops') ? curAffix() : null;
       const critCh = (S ? S.critChance : 0) + modAdd('critChance') + (afNow && afNow.effects.critChance ? afNow.effects.critChance : 0);
-      if (critCh > 0 && Math.random() < critCh) { dmg *= S.critMul; crit = true; }
+      if (critCh > 0 && Math.random() < critCh) { dmg *= S.critMul * S.critDmgMul; crit = true; }
       if (S.bossNuke > 0 && enemy.type === 'boss') {
         enemy.bossHitCount = (enemy.bossHitCount || 0) + 1;
-        if (enemy.bossHitCount % S.bossNuke === 0) { dmg *= 3; crit = true; }
+        if (enemy.bossHitCount % S.bossNuke === 0) { dmg *= 3 * S.critDmgMul; crit = true; }
       }
       dmg = Math.max(1, Math.round(dmg));
       // 冰冻弹：命中给敌人挂减速（持续期间 updateEnemies 按其降低移速）
@@ -5685,6 +5753,7 @@ function updateBossBar() {
 // ---- 奖励卡 HUD（FEATURES.perks）：显示已拥有卡牌（按稀有度着色，◆ 数 = 档位） ----
 function updatePerkHUD() {
   perkListEl.innerHTML = '';
+  if (featOn('statsPanel') && pauseScreen.classList.contains('stats-open')) renderStatsPanel();
   if (!FEATURES.perks) {
     perkListEl.classList.add('hidden');
     return;
@@ -5728,15 +5797,78 @@ function updatePerkHUD() {
       perkListEl.appendChild(chip);
     }
   }
-  perkListEl.classList.toggle('hidden', perkListEl.children.length === 0);
+  if (featOn('statsPanel')) {
+    // 属性总览开启：左上角不显示强化标签；保留 hidden 标签节点兼容旧回归读取，实际数值统一看暂停面板
+    perkListEl.classList.add('hidden');
+  } else {
+    perkListEl.classList.toggle('hidden', perkListEl.children.length === 0);
+  }
+}
+
+// 属性总览面板：把奖励卡 / 商店随机强化 / 契约与词缀的加成汇总成「总体属性总值」，点击暂停菜单按钮后才展示
+function renderStatsPanel() {
+  if (!statsGridEl) return;
+  const S = rewardStats;
+  if (!S) { statsGridEl.innerHTML = ''; return; }
+  const w = curW();
+  const afNow = featOn('affixDrops') ? curAffix() : null;
+  const dmgBonus = playerMods.dmg * (activeSlot === 0 ? S.primaryDmg : S.secondaryDmg) * (w.pierce ? S.pierceWeaponDmg : 1) * modMul('dmgMul');
+  const bodyDmg = Math.max(1, Math.round(w.body * dmgBonus));
+  const critCh = S.critChance + modAdd('critChance') + (afNow && afNow.effects.critChance ? afNow.effects.critChance : 0);
+  const critMul = S.critMul * S.critDmgMul;
+  const mag = weaponMax(curWeapon);
+  const fi = fireInterval();
+  const rd = reloadDuration();
+  const spd = playerMods.speed;
+  const goldMul = goldGainMul();
+  const pct = function (mul) {
+    const v = Math.round((mul - 1) * 1000) / 10;
+    return (v >= 0 ? '+' : '') + v + '%';
+  };
+  const tiles = [];
+  const add = function (id, label, value, sub) {
+    tiles.push('<div class="stat-item" data-stat="' + id + '"><div class="stat-label">' + label +
+      '</div><div class="stat-value">' + value + '</div>' +
+      (sub ? '<div class="stat-sub">' + sub + '</div>' : '') + '</div>');
+  };
+  add('health', '生命值', Math.max(0, Math.ceil(health)) + ' / ' + maxHealth, '当前生命 / 生命上限');
+  add('shield', '护盾', Math.max(0, Math.ceil(shield)) + ' / ' + shieldMax,
+    S.shieldRegen > 0 ? '脱战充能 ' + S.shieldRegen + ' /秒' : '当前护盾 / 护盾上限');
+  add('attack', '攻击力', String(bodyDmg), '基础伤害 · ' + w.name + ' · 加成 ' + pct(dmgBonus));
+  add('crit', '暴击率', (Math.round(critCh * 1000) / 10) + '%', '触发暴击的概率');
+  add('critDmg', '暴击伤害', '×' + critMul.toFixed(2), '暴击时伤害总倍率');
+  add('mag', '弹匣容量', mag + ' 发', '当前武器 · ' + w.name);
+  add('rate', '射速', (1 / fi).toFixed(1) + ' 发/秒', '射击间隔 ' + Math.round(fi * 1000) + ' 毫秒');
+  add('reload', '换弹时间', rd.toFixed(2) + ' 秒', '当前武器换弹耗时');
+  add('speed', '移动速度', pct(spd), '步速 ' + (WALK * spd).toFixed(1) + ' / 疾跑 ' + (SPRINT * spd).toFixed(1) + ' 米/秒');
+  add('gold', '金币获取', pct(goldMul), '金币倍率 ×' + goldMul.toFixed(2));
+  add('regen', '生命回复', S.regen.toFixed(1) + ' /秒',
+    S.regenLowFrac > 0 ? '低于 ' + Math.round(S.regenLowFrac * 100) + '% 生命时 ×' + S.regenLowMul : '持续自动回复');
+  add('killHeal', '击杀回血', S.killHeal + ' 点', '每次击杀回复生命');
+  if (FEATURES.dash) add('dashCd', '冲刺冷却', dashCooldown().toFixed(1) + ' 秒', '主动冲刺再使用间隔');
+  statsGridEl.innerHTML = tiles.join('');
+}
+function openStatsPanel() {
+  if (!featOn('statsPanel') || state !== 'paused') return;
+  renderStatsPanel();
+  if (pauseScreen) pauseScreen.classList.add('stats-open');
+}
+function closeStatsPanel() {
+  if (pauseScreen) pauseScreen.classList.remove('stats-open');
+}
+function syncStatsPanelUI() {
+  const on = featOn('statsPanel');
+  if (statsRowEl) statsRowEl.classList.toggle('hidden', !on);
+  if (!on) closeStatsPanel();
 }
 
 function resetPlayerMods() {
   dashCdT = 0;
   dashT = 0;
   maxHealth = 100;
-  // 奖励卡全部清空并重置汇总属性
+  // 奖励卡 / 商店随机强化全部清空（recomputeRewardStats 会按空状态还原 maxHealth = 100）
   for (const k in rewardTiers) delete rewardTiers[k];
+  for (const k in shopUpgrades) shopUpgrades[k] = 0;
   rewardQueue = [];
   pendingSectorAdvance = false;
   rewardSource = 'sector';
@@ -5802,7 +5934,7 @@ function resetPlayerMods() {
 }
 
 // ==================== 武器商店（FEATURES.shop） ====================
-// 只出售 / 切换武器；技能与强化改为「随机奖励卡」（过关 / 击败首领 / 超载升级三选一）
+// 出售 / 切换武器；FEATURES.shopUpgrades 开启时另售金币购买的「随机强化」（三选一）；技能与强化改为「随机奖励卡」
 let shopTab = 'weapon';
 // 把指定武器换到它对应的槽位并立即手持（弹药补满）；商店购买 / 免费换回共用
 function equipWeaponById(id) {
@@ -5862,10 +5994,179 @@ function equipOwnedWeapon(id) {
   renderShop(shopTab);
   if (shopMsgEl) shopMsgEl.textContent = '已装备 ' + w.name;
 }
-// 渲染武器商店（只有武器：主武器 / 副武器 两组卡片）
+// ==================== 商店随机强化（FEATURES.shopUpgrades）：金币购买 → 黄铜 / 黄金 / 彩色三选一 ====================
+// 花费固定金币打开与奖励卡相同的三选一界面；3 张卡从 5 种属性中各抽 1 种（不重复），稀有度按权重随机，
+// 每张卡只提升 1 种属性，效果无上限累加（不写入 rewardTiers，独立保存在 shopUpgrades）。
+// 数值可调：费用 / 权重 / 各档加成都在这里改；3 张全为黄铜时保底将随机 1 张升为黄金或彩色。
+const SHOP_UPGRADE_COST = 60;          // 每次购买随机强化的金币费用
+const SHOP_UPGRADE_FLOOR_GOLD = true;  // true = 三张全黄铜时保底至少 1 张黄金 / 彩色
+const SHOP_UPGRADE_RARITIES = {
+  bronze: { idx: 0, key: 'bronze', name: '黄铜', en: 'BRONZE', color: '#d9a066', weight: 60 },
+  gold:   { idx: 1, key: 'gold',   name: '黄金', en: 'GOLD',   color: '#ffd75e', weight: 30 },
+  prism:  { idx: 2, key: 'prism',  name: '彩色', en: 'PRISM',  color: '#ff7ae0', weight: 10 }
+};
+const SHOP_UPGRADE_ORDER = ['bronze', 'gold', 'prism'];
+// 5 种可强化属性：values = 黄铜 / 黄金 / 彩色单次提升量；totalText 用于商店累计展示
+const SHOP_UPGRADE_STATS = [
+  { id: 'hp', name: '角色生命值', tag: 'MAX HEALTH', icon: CARD_ICONS.heart,
+    values: { bronze: 15, gold: 30, prism: 60 },
+    cardDesc: function (v) { return '生命上限 +' + v + '，并立即回复等量生命'; },
+    amountText: function (v) { return '+' + v; },
+    totalText: function (v) { return '生命上限 +' + v; } },
+  { id: 'mag', name: '武器子弹容量', tag: 'MAGAZINE', icon: CARD_ICONS.mag,
+    values: { bronze: 0.08, gold: 0.15, prism: 0.25 },
+    cardDesc: function (v) { return '武器弹匣容量 +' + Math.round(v * 100) + '%'; },
+    amountText: function (v) { return '+' + Math.round(v * 100) + '%'; },
+    totalText: function (v) { return '子弹容量 +' + Math.round(v * 100) + '%'; } },
+  { id: 'dmg', name: '攻击力', tag: 'DAMAGE', icon: CARD_ICONS.spark,
+    values: { bronze: 0.06, gold: 0.12, prism: 0.20 },
+    cardDesc: function (v) { return '武器伤害 +' + Math.round(v * 100) + '%'; },
+    amountText: function (v) { return '+' + Math.round(v * 100) + '%'; },
+    totalText: function (v) { return '攻击力 +' + Math.round(v * 100) + '%'; } },
+  { id: 'crit', name: '暴击率', tag: 'CRIT RATE', icon: CARD_ICONS.scope,
+    values: { bronze: 0.03, gold: 0.06, prism: 0.10 },
+    cardDesc: function (v) { return '暴击率 +' + Math.round(v * 100) + '%'; },
+    amountText: function (v) { return '+' + Math.round(v * 100) + '%'; },
+    totalText: function (v) { return '暴击率 +' + Math.round(v * 100) + '%'; } },
+  { id: 'critDmg', name: '暴击伤害', tag: 'CRIT DAMAGE', icon: CARD_ICONS.burst,
+    values: { bronze: 0.10, gold: 0.20, prism: 0.35 },
+    cardDesc: function (v) { return '暴击伤害 +' + Math.round(v * 100) + '%'; },
+    amountText: function (v) { return '+' + Math.round(v * 100) + '%'; },
+    totalText: function (v) { return '暴击伤害 +' + Math.round(v * 100) + '%'; } }
+];
+const shopUpgrades = { hp: 0, mag: 0, dmg: 0, crit: 0, critDmg: 0 };   // 本局累计强化量（hp 为点数，其余为小数比例）
+function shopUpgradeStatById(id) {
+  for (let i = 0; i < SHOP_UPGRADE_STATS.length; i++) if (SHOP_UPGRADE_STATS[i].id === id) return SHOP_UPGRADE_STATS[i];
+  return null;
+}
+function shopUpgradeTotalsText() {
+  const parts = [];
+  for (let i = 0; i < SHOP_UPGRADE_STATS.length; i++) {
+    const d = SHOP_UPGRADE_STATS[i];
+    parts.push(d.totalText(shopUpgrades[d.id] || 0));
+  }
+  return parts.join(' · ');
+}
+function rollShopRarity() {
+  let total = 0;
+  for (let i = 0; i < SHOP_UPGRADE_ORDER.length; i++) total += SHOP_UPGRADE_RARITIES[SHOP_UPGRADE_ORDER[i]].weight;
+  let r = Math.random() * total;
+  for (let i = 0; i < SHOP_UPGRADE_ORDER.length; i++) {
+    const key = SHOP_UPGRADE_ORDER[i];
+    r -= SHOP_UPGRADE_RARITIES[key].weight;
+    if (r < 0) return key;
+  }
+  return 'bronze';
+}
+// 生成 3 张不重复属性的强化卡（每项带 isShopUpgrade / stat / amount / rarity / tier / desc）
+function rollShopUpgrades() {
+  const pool = SHOP_UPGRADE_STATS.slice();
+  const picks = [];
+  while (picks.length < 3 && pool.length > 0) {
+    const def = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const key = rollShopRarity();
+    const r = SHOP_UPGRADE_RARITIES[key];
+    const amount = def.values[key];
+    picks.push({
+      id: 'shop_' + def.id, isShopUpgrade: true, stat: def.id, name: def.name, tag: def.tag, icon: def.icon,
+      rarity: key, tier: r.idx + 1, amount: amount, desc: def.cardDesc(amount)
+    });
+  }
+  // 付费保底：3 张全为黄铜时，把随机 1 张升为黄金或彩色（按两者权重二选一），同步档位 / 数值 / 描述
+  if (SHOP_UPGRADE_FLOOR_GOLD && picks.length > 0) {
+    let hasRare = false;
+    for (let i = 0; i < picks.length; i++) if (SHOP_UPGRADE_RARITIES[picks[i].rarity].idx >= 1) hasRare = true;
+    if (!hasRare) {
+      const k = picks[Math.floor(Math.random() * picks.length)];
+      const gw = SHOP_UPGRADE_RARITIES.gold.weight;
+      const pw = SHOP_UPGRADE_RARITIES.prism.weight;
+      const upKey = Math.random() * (gw + pw) < gw ? 'gold' : 'prism';
+      const def = shopUpgradeStatById(k.stat);
+      k.rarity = upKey;
+      k.tier = SHOP_UPGRADE_RARITIES[upKey].idx + 1;
+      k.amount = def.values[upKey];
+      k.desc = def.cardDesc(k.amount);
+    }
+  }
+  return picks;
+}
+// 关闭强化选择层并返回商店（暂停菜单恢复到商店下方，清掉残留按钮状态）
+function finishShopUpgradeChoice() {
+  perkMode = 'sector';
+  rewardSource = 'sector';
+  perkChoices = [];
+  banishArmed = false;
+  if (perkCardsEl) perkCardsEl.classList.remove('banish-armed');
+  if (perkScreen) perkScreen.classList.add('hidden');
+  state = 'paused';
+  if (pauseScreen) pauseScreen.classList.remove('hidden');
+  if (shopScreen) shopScreen.classList.remove('hidden');
+  renderShop();
+  updateGoldHUD();
+  updateRewardActions();
+}
+// 应用选中的商店强化卡：累计数值 → 重算汇总属性 → 刷新生命 / 弹匣 / 商店显示；不写入 rewardTiers
+function applyShopUpgradeChoice(p) {
+  if (!p || !p.isShopUpgrade || !featOn('shopUpgrades')) return;
+  const def = shopUpgradeStatById(p.stat);
+  if (!def) return;
+  shopUpgrades[p.stat] = (shopUpgrades[p.stat] || 0) + p.amount;
+  recomputeRewardStats();
+  updatePerkHUD();
+  updateHealthHUD();
+  syncAmmoMax();
+  updateWeaponBar();
+  const r = SHOP_UPGRADE_RARITIES[p.rarity];
+  if (r) {
+    const col = parseInt(r.color.slice(1), 16);
+    spawnFlash(new THREE.Vector3(player.x, player.feetY + 1.2, player.z), col, r.idx === 2 ? 3.2 : r.idx === 1 ? 2.6 : 1.8);
+    if (r.idx === 2) spawnRing(new THREE.Vector3(player.x, player.feetY + 0.15, player.z), col);
+  }
+  if (shopMsgEl) shopMsgEl.textContent = '强化成功：' + def.name + ' ' + def.amountText(p.amount) + '（当前累计 ' + def.totalText(shopUpgrades[p.stat]) + '）';
+  sfx.pickup();
+  finishShopUpgradeChoice();
+}
+// 商店购买随机强化：扣金币后隐藏商店与暂停菜单，弹出 3 张强化卡供三选一（键盘 1 / 2 / 3 同样可选）
+function buyShopUpgrade() {
+  if (!featOn('shopUpgrades') || state !== 'paused' || !shopScreen) return;
+  if (gold < SHOP_UPGRADE_COST) return;
+  const picks = rollShopUpgrades();
+  if (picks.length === 0) return;
+  gold -= SHOP_UPGRADE_COST;
+  updateGoldHUD();
+  rewardSource = 'shop';
+  perkMode = 'shop';
+  perkChoices = picks;
+  if (perkNextEl) perkNextEl.classList.add('hidden');
+  setText(perkKickerEl, 'SUPPLY SHOP // RANDOM UPGRADE');
+  setText(perkTitleEl, '选择一项强化');
+  setText(perkDescEl, '黄铜 / 黄金 / 彩色三档随机强化：从 生命值 / 子弹容量 / 攻击力 / 暴击率 / 暴击伤害 中随机提升，效果可无限叠加');
+  shopScreen.classList.add('hidden');
+  if (pauseScreen) pauseScreen.classList.add('hidden');
+  banishArmed = false;
+  sfx.buy();
+  presentPerkCards();
+}
+
+// 渲染补给商店：FEATURES.shopUpgrades 开启时顶部追加「随机强化」购买卡，其后为主武器 / 副武器两组卡片
 function renderShop() {
   if (!shopListEl) return;
+  if (shopTitleEl) setText(shopTitleEl, featOn('shopUpgrades') ? '补给商店' : '武器商店');
   let html = '';
+  if (featOn('shopUpgrades')) {
+    const enough = gold >= SHOP_UPGRADE_COST;
+    const btn = enough
+      ? '<button class="sc-btn buy" data-act="buyupgrade" type="button">购买 · ' + SHOP_UPGRADE_COST + ' 金币</button>'
+      : '<button class="sc-btn" disabled type="button">金币不足 · ' + SHOP_UPGRADE_COST + '</button>';
+    html += '<div class="shop-group"><div class="shop-group-title">强化 · UPGRADE</div><div class="shop-grid one">' +
+      '<div class="shop-card" style="--sc:#ffd75e">' +
+      '<div class="sc-top"><span class="sc-name">随机强化</span><span class="sc-tag">无上限叠加</span></div>' +
+      '<div class="sc-en">RANDOM UPGRADE · BRONZE / GOLD / PRISM</div>' +
+      '<div class="sc-desc">花费金币打开三选一强化：黄铜 / 黄金 / 彩色三档' + (SHOP_UPGRADE_FLOOR_GOLD ? '（至少 1 张黄金或以上）' : '') + '，从角色生命值 / 武器子弹容量 / 攻击力 / 暴击率 / 暴击伤害中随机提升，效果可无限叠加。</div>' +
+      '<div class="sc-stats">已累计：' + shopUpgradeTotalsText() + '</div>' +
+      btn + '</div>' +
+      '</div></div>';
+  }
   const groups = [
     { slot: 'primary', idx: 0, title: '主武器 · PRIMARY' },
     { slot: 'secondary', idx: 1, title: '副武器 · SECONDARY' }
@@ -5906,6 +6207,7 @@ function renderShop() {
 function openShop() {
   if (!FEATURES.shop || state !== 'paused') return;
   if (!shopScreen) return;
+  closeStatsPanel();
   shopScreen.classList.remove('hidden');
   if (shopMsgEl) shopMsgEl.textContent = '';
   renderShop(shopTab);
@@ -5983,10 +6285,11 @@ let banishLeft = BANISH_PER_RUN;
 let banishArmed = false;        // 放逐待选状态：true 时点击卡片 / 按 1/2/3 改为放逐该卡
 let banishedCards = {};         // 本局已放逐的卡牌 id（rollRewardOptions 不再抽到）
 function rerollCost() { return REROLL_BASE_GOLD + REROLL_STEP_GOLD * rerollCount; }
-// 刷新奖励界面底部操作栏（重抽 / 放逐按钮文案与可用状态）；非奖励选择态或黑市契约界面自动隐藏
+// 刷新奖励界面底部操作栏（重抽 / 放逐按钮文案与可用状态）；非奖励选择态 / 黑市契约 / 商店随机强化界面自动隐藏
 function updateRewardActions() {
   if (!perkActionsEl) return;
-  const on = featOn('rewardActions') && state === 'perk' && perkChoices.length > 0 && !(perkChoices[0] && perkChoices[0].isPact);
+  const special = perkChoices[0] && (perkChoices[0].isPact || perkChoices[0].isShopUpgrade);
+  const on = featOn('rewardActions') && state === 'perk' && perkChoices.length > 0 && !special;
   perkActionsEl.classList.toggle('hidden', !on);
   if (!on) return;
   const cost = rerollCost();
@@ -5998,7 +6301,7 @@ function updateRewardActions() {
 }
 // 重抽：花费金币（逐次递增）把当前 3 张换成 3 张新卡（优先避开旧选项与已放逐卡）
 function rerollRewardChoices() {
-  if (state !== 'perk' || !featOn('rewardActions') || perkChoices.length === 0 || perkChoices[0].isPact) return;
+  if (state !== 'perk' || !featOn('rewardActions') || perkChoices.length === 0 || perkChoices[0].isPact || perkChoices[0].isShopUpgrade) return;
   const cost = rerollCost();
   if (gold < cost) return;
   const oldIds = perkChoices.map(function (c) { return c.id; });
@@ -6015,7 +6318,7 @@ function rerollRewardChoices() {
 // 切换放逐待选状态（仅还有放逐次数且当前是普通奖励卡时可用）
 function armBanish() {
   if (state !== 'perk' || !featOn('rewardActions') || banishLeft <= 0) return;
-  if (perkChoices.length === 0 || perkChoices[0].isPact) return;
+  if (perkChoices.length === 0 || perkChoices[0].isPact || perkChoices[0].isShopUpgrade) return;
   banishArmed = !banishArmed;
   perkCardsEl.classList.toggle('banish-armed', banishArmed);
   updateRewardActions();
@@ -6096,10 +6399,12 @@ function showRewardScreen(source) {
 
 // 渲染当前三选一卡牌（按稀有度着色；底部提示 新卡 / 升阶 / 折算金币）。
 // 黑市契约（picks 为 MARKET_PACTS 条目，带 isPact）单独渲染为紫色契约卡；
+// 商店随机强化（picks 带 isShopUpgrade）：黄铜 / 黄金 / 彩色三档，底部显示该属性当前累计；
 // 奖励界面操作（FEATURES.rewardActions）：放逐待选时点击卡片改为放逐该卡，底部按钮栏由 updateRewardActions 控制
 function presentPerkCards() {
   const picks = perkChoices;
   const isPact = picks.length > 0 && !!picks[0].isPact;
+  const isShop = !isPact && picks.length > 0 && !!picks[0].isShopUpgrade;
   banishArmed = false;
   perkCardsEl.classList.remove('banish-armed');
   perkCardsEl.innerHTML = '';
@@ -6121,18 +6426,21 @@ function presentPerkCards() {
       perkCardsEl.appendChild(card);
       return;
     }
-    const r = RARITY[p.rarity];
+    const r = isShop ? SHOP_UPGRADE_RARITIES[p.rarity] : RARITY[p.rarity];
     card.className = 'perk-card rarity-' + r.key;
     card.style.setProperty('--pc', r.color);
-    const owned = rewardTier(p.id);
+    const owned = isShop ? 0 : rewardTier(p.id);
     let ownTxt;
-    if (owned >= 3) ownTxt = '已满阶 · 折算 +' + r.goldValue + ' 金币';
+    if (isShop) {
+      const sdef = shopUpgradeStatById(p.stat);
+      ownTxt = '可无限叠加 · 当前累计 ' + (sdef ? sdef.totalText(shopUpgrades[p.stat] || 0) : '+0');
+    } else if (owned >= 3) ownTxt = '已满阶 · 折算 +' + r.goldValue + ' 金币';
     else if (owned >= p.tier) ownTxt = '已拥有更高档 · 折算 +' + r.goldValue + ' 金币';
     else if (owned > 0) ownTxt = '升阶 → ' + r.name + '（当前 ' + RARITY[RARITY_ORDER[owned - 1]].name + '）';
     else ownTxt = '新卡 · ' + r.name + ' · ' + r.en;
     // 卡牌套装（FEATURES.cardSets）：显示所属套装与选择后的集齐进度（选择即觉醒时高亮提示）
     let setLine = '';
-    if (featOn('cardSets')) {
+    if (!isShop && featOn('cardSets')) {
       const cd = rewardCardById(p.id);
       const cs = cd ? cardSetById(cd.set) : null;
       if (cs) {
@@ -6247,6 +6555,11 @@ function openLevelUpPerk() {
 
 function choosePerk(p) {
   if (state !== 'perk' || !p) return;
+  // 商店随机强化（FEATURES.shopUpgrades）：独立累计属性并返回商店，不进入奖励卡队列 / 关卡推进
+  if (p.isShopUpgrade) {
+    applyShopUpgradeChoice(p);
+    return;
+  }
   // 黑市契约（FEATURES.specialRooms）：签订契约（本局后续持续生效）后继续后续奖励流程
   if (p.isPact) {
     applyMarketPact(p);
@@ -6874,6 +7187,8 @@ function requestLock() {
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  closeStatsPanel();
+  syncStatsPanelUI();
   music.stop();   // 暂停时停止背景音乐，恢复后继续
   mouseDown = false;
   resetTouchState();   // 暂停时松开所有触屏输入，防止恢复后还在开火/移动
@@ -6885,6 +7200,7 @@ function pauseGame() {
 
 function resumeGame() {
   sfx.init();
+  closeStatsPanel();
   // 触屏模式：没有指针锁定，点「继续战斗」直接恢复
   if (touchEnabled) {
     pauseScreen.classList.add('hidden');
@@ -6946,7 +7262,7 @@ document.getElementById('play-btn').addEventListener('click', function () {
   if (LEVELS.length > LEVELS_BASE.length) LEVELS.length = LEVELS_BASE.length;
   endless = FEATURES.endless && endlessChosen;
   resetPlayerMods();   // 清空强化，武器 / 弹夹 / 生命上限回到基础值
-  health = maxHealth;   // 初始生命值（基础上限 100，强化「纳米装甲」可提高上限）
+  health = maxHealth;   // 初始生命值（基础 100，商店随机强化「角色生命值」可提高上限）
   gameStartTime = performance.now();
   beginLevel(0, false, false);
   requestLock();
@@ -6954,6 +7270,8 @@ document.getElementById('play-btn').addEventListener('click', function () {
 });
 
 document.getElementById('resume-btn').addEventListener('click', resumeGame);
+if (statsBtn) statsBtn.addEventListener('click', function () { sfx.init(); openStatsPanel(); });
+if (statsBackBtn) statsBackBtn.addEventListener('click', closeStatsPanel);
 // 武器商店：暂停菜单 →「武器商店」；卡片按钮用事件委托统一处理（只有购买 / 装备武器两种操作）
 (function bindShop() {
   const shopBtn = document.getElementById('shop-btn');
@@ -6968,6 +7286,7 @@ document.getElementById('resume-btn').addEventListener('click', resumeGame);
       const id = btn.getAttribute('data-id');
       if (act === 'equip') equipOwnedWeapon(id);
       else if (act === 'buyweapon') buyWeapon(id);
+      else if (act === 'buyupgrade') buyShopUpgrade();
     });
   }
 })();
@@ -7135,6 +7454,7 @@ setTouchMode(touchEnabled);
 updateDiffHUD();
 recomputeRewardStats();   // 初始化卡牌汇总属性（rewardStats / playerMods / 护盾上限）
 updatePerkHUD();
+syncStatsPanelUI();   // 属性总览按钮仅在开启 FEATURES.statsPanel 且非经典模式时显示
 applyWeaponLook();
 updateWeaponBar();
 updateGoldHUD();
