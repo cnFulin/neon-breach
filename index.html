@@ -262,6 +262,8 @@ body.touch-mode #shop-list{overscroll-behavior:contain;-webkit-overflow-scrollin
 .sc-en{font-family:var(--num-font);font-size:8px;letter-spacing:1.5px;color:#7fa8c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sc-desc{font-size:11px;line-height:1.5;color:#b8d4e6;flex:1;}
 .sc-affix{margin-top:4px;font-size:11px;letter-spacing:0.5px;color:#ff7ae0;font-weight:600;}
+.sc-affix-row{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.sc-affix-row .sc-btn{margin-top:0;padding:3px 8px;font-size:10px;letter-spacing:1px;flex:none;}
 .sc-stats{font-family:var(--num-font);font-size:9px;letter-spacing:0.5px;color:#8fb3cc;}
 .sc-special{font-size:10px;line-height:1.45;color:#ffd75e;}
 .sc-synergy{font-size:10px;line-height:1.45;color:#7fa8c4;border-left:2px solid rgba(120,170,200,.3);padding-left:6px;}
@@ -300,6 +302,11 @@ h2.good{color:var(--green);text-shadow:0 0 30px rgba(84,255,159,.5);}
 .neon-btn:hover{background:rgba(57,230,255,.16);box-shadow:0 0 26px rgba(57,230,255,.35);text-shadow:0 0 12px rgba(57,230,255,.9);}
 .neon-btn.danger{color:var(--red);border-color:rgba(255,59,77,.6);background:rgba(255,59,77,.06);}
 .neon-btn.danger:hover{background:rgba(255,59,77,.15);box-shadow:0 0 26px rgba(255,59,77,.35);text-shadow:0 0 12px rgba(255,59,77,.9);}
+/* 拾取词缀武器选择界面（替换 / 保留） */
+.weapon-pick-actions{display:flex;justify-content:center;gap:16px;margin-top:22px;flex-wrap:wrap;}
+.weapon-pick-actions .neon-btn{margin-top:0;font-size:15px;padding:12px 34px;letter-spacing:4px;}
+#weapon-pick-screen .menu-box{max-height:94vh;overflow-y:auto;}
+body.touch-mode #weapon-pick-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 .footnote{margin-top:18px;font-size:12px;letter-spacing:1.5px;color:rgba(150,190,215,.5);}
 .stat-row{display:flex;justify-content:center;gap:42px;margin:26px 0 8px;flex-wrap:wrap;}
 .stat-row>div{font-size:11px;letter-spacing:3px;color:#7fa8c4;}
@@ -436,6 +443,8 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .controls-grid{margin:12px 0;font-size:12px;gap:6px 16px;}
   .controls-grid .k{font-size:10px;min-width:52px;padding:1px 6px;margin-right:6px;}
   .neon-btn{font-size:14px;padding:10px 34px;margin-top:6px;letter-spacing:4px;}
+  .weapon-pick-actions{margin-top:12px;gap:10px;}
+  .weapon-pick-actions .neon-btn{font-size:13px;padding:9px 24px;letter-spacing:3px;}
   .footnote{margin-top:10px;font-size:10px;letter-spacing:1px;}
   .diff-row{margin:0 0 6px;gap:6px;}
   .diff-label{font-size:10px;letter-spacing:2px;}
@@ -734,6 +743,19 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   </div>
 </div>
 
+<!-- 拾取词缀武器选择界面：替换当前槽位武器，或保留存入武器商城随时切换 -->
+<div id="weapon-pick-screen" class="overlay hidden">
+  <div class="menu-box">
+    <div class="kicker">AFFIX WEAPON // 词缀武器</div>
+    <h2 id="weapon-pick-title">拾取到新武器</h2>
+    <div class="tagline" id="weapon-pick-desc"></div>
+    <div class="weapon-pick-actions">
+      <button id="weapon-pick-replace" class="neon-btn" type="button">替换</button>
+      <button id="weapon-pick-keep" class="neon-btn" type="button">保留</button>
+    </div>
+  </div>
+</div>
+
 <div id="gameover-screen" class="overlay hidden">
   <div class="menu-box">
     <div class="kicker danger">SIGNAL LOST</div>
@@ -963,6 +985,11 @@ const shopScreen = $('shop-screen');
 const shopTitleEl = $('shop-title');
 const shopListEl = $('shop-list');
 const shopMsgEl = $('shop-msg');
+const weaponPickScreen = $('weapon-pick-screen');
+const weaponPickTitle = $('weapon-pick-title');
+const weaponPickDesc = $('weapon-pick-desc');
+const weaponPickReplaceBtn = $('weapon-pick-replace');
+const weaponPickKeepBtn = $('weapon-pick-keep');
 const statsRowEl = $('stats-row');
 const statsBtn = $('stats-btn');
 const statsGridEl = $('stats-grid');
@@ -2794,6 +2821,10 @@ function nanoRegen() {
 //   武器：买下即替换对应槽位（主武器 / 副武器）并自动装备；已拥有的武器可随时免费换回
 //   技能与强化不再出售，改为「随机奖励卡」（见上方 REWARD_CARDS：白 / 金 / 彩三档，过关 / 击败首领 / 超载升级三选一）
 let ownedWeapons = { ak47: true, m9: true };
+let ownedAffixWeapons = {};   // 已拾取的词缀武器库：baseId -> [affixId, ...]；被替换后仍保留在商城，可随时切回
+let pendingWeaponPick = null; // 正在等待「替换 / 保留」选择的词缀武器 { baseId, affixId }
+let pendingWeaponPickQueue = [];   // 同时拾取多把词缀武器时的等待队列
+let weaponPickShownAt = 0;     // 选择界面弹出时刻：避免手机端手指仍在屏幕上时的误触
 let gold = 0;                  // 当前金币
 let goldEarned = 0;            // 本局累计获得金币（统计用）
 let shield = 0;                // 当前护盾值（能量护盾卡 / 绝境协议·彩）
@@ -3777,6 +3808,63 @@ function spawnAffixWeaponDrop(pos) {
   spawnSparks(pos, 0xff9ae8, 14, 5);
   announce('词缀武器掉落', (w ? w.name : baseId) + '·' + (af ? af.name : affixId) + ' — ' + (af ? af.desc : ''));
 }
+// 拾取词缀武器时弹出选择：替换（立即换装并装备）或保留（存入武器商城，可随时切换）
+function offerWeaponPickup(baseId, affixId) {
+  if (!weaponById(baseId) || !weaponAffixById(affixId)) return;
+  if (state !== 'playing') {
+    pendingWeaponPickQueue.push({ baseId: baseId, affixId: affixId });
+    return;
+  }
+  state = 'weaponpick';
+  mouseDown = false;
+  resetTouchState();
+  keysClear();
+  velX = 0;
+  velZ = 0;
+  releasePointerLock();
+  showWeaponPickScreen(baseId, affixId);
+}
+function showWeaponPickScreen(baseId, affixId) {
+  const w = weaponById(baseId);
+  const af = weaponAffixById(affixId);
+  if (!w || !af) return;
+  pendingWeaponPick = { baseId: baseId, affixId: affixId };
+  const slot = w.slot === 'primary' ? 0 : 1;
+  const curW = weaponById(slotWeapon[slot]);
+  setText(weaponPickTitle, '拾取到 ' + w.name + '·' + af.name);
+  if (weaponPickDesc) {
+    weaponPickDesc.innerHTML =
+      '<span style="color:' + af.color + '">' + af.desc + '</span><br>' +
+      '「替换」：立即换装到' + (slot === 0 ? '主武器' : '副武器') + '槽位（当前：' + (curW ? weaponDisplayName(curW) : '—') + '）<br>' +
+      '「保留」：存入武器商城，显示已拥有，之后可随时切换装备';
+  }
+  if (weaponPickScreen) weaponPickScreen.classList.remove('hidden');
+  weaponPickShownAt = Date.now();
+}
+function resolveWeaponPick(replace) {
+  if (state !== 'weaponpick' || !pendingWeaponPick) return;
+  const pk = pendingWeaponPick;
+  pendingWeaponPick = null;
+  const w = weaponById(pk.baseId);
+  const af = weaponAffixById(pk.affixId);
+  // 无论替换还是保留，都登记为已拥有（商城显示已拥有，可随时切换）
+  ownedWeapons[pk.baseId] = true;
+  const owned = ownedAffixWeapons[pk.baseId] || (ownedAffixWeapons[pk.baseId] = []);
+  if (owned.indexOf(pk.affixId) < 0) owned.push(pk.affixId);
+  if (replace) {
+    applyAffixedWeapon(pk.baseId, pk.affixId);
+  } else if (w && af) {
+    announce('已存入武器商城', w.name + '·' + af.name + ' — 商店可随时切换装备');
+  }
+  if (pendingWeaponPickQueue.length > 0) {
+    const nx = pendingWeaponPickQueue.shift();
+    showWeaponPickScreen(nx.baseId, nx.affixId);
+    return;
+  }
+  if (weaponPickScreen) weaponPickScreen.classList.add('hidden');
+  state = 'playing';
+  requestLock();
+}
 // 拾取词缀武器：立即替换对应槽位武器并手持，词缀实例记在 slotAffix[slot]，弹夹补满、切换动作取消
 function applyAffixedWeapon(baseId, affixId) {
   const w = weaponById(baseId);
@@ -3788,6 +3876,10 @@ function applyAffixedWeapon(baseId, affixId) {
   slotWeapon[slot] = baseId;
   slotAffix[slot] = { id: af.id, effects: af.effects };
   if (ownedWeapons) ownedWeapons[baseId] = true;
+  if (ownedAffixWeapons) {
+    const owned = ownedAffixWeapons[baseId] || (ownedAffixWeapons[baseId] = []);
+    if (owned.indexOf(af.id) < 0) owned.push(af.id);
+  }
   activeSlot = slot;
   curWeapon = idx;
   weaponAmmo[curWeapon] = weaponMax(curWeapon);
@@ -4488,6 +4580,7 @@ function updatePickups(dt) {
       applyPickup(p);
       scene.remove(p.mesh);
       pickups.splice(i, 1);
+      if (state !== 'playing') break;   // 弹出词缀武器选择界面后暂停拾取其它掉落
     }
   }
 }
@@ -4496,9 +4589,9 @@ function updatePickups(dt) {
 function applyPickup(p) {
   const type = p.type || 'health';
   const pos = p.mesh.position.clone();
-  // 词缀武器掉落（FEATURES.affixDrops）：直接替换对应槽位并附带词缀，无需其他拾取流程
+  // 词缀武器掉落（FEATURES.affixDrops）：弹出「替换 / 保留」选择
   if (type === 'wepdrop') {
-    if (p.weapon) applyAffixedWeapon(p.weapon.baseId, p.weapon.affixId);
+    if (p.weapon) offerWeaponPickup(p.weapon.baseId, p.weapon.affixId);
     return;
   }
   if (type === 'gold') {
@@ -5893,8 +5986,12 @@ function resetPlayerMods() {
   gold = 0;
   goldEarned = 0;
   ownedWeapons = { ak47: true, m9: true };
+  ownedAffixWeapons = {};     // 清空已拾取的词缀武器库
   slotWeapon = ['ak47', 'm9'];
   slotAffix = [null, null];   // 清空词缀武器（FEATURES.affixDrops）
+  pendingWeaponPick = null;
+  pendingWeaponPickQueue = [];
+  if (weaponPickScreen) weaponPickScreen.classList.add('hidden');
   activeSlot = 0;
   curWeapon = weaponIndex('ak47');
   // 奖励界面操作 / 黑市契约 / 关卡词缀 / 特殊房间重置（FEATURES.rewardActions / specialRooms）
@@ -5952,16 +6049,28 @@ function resetPlayerMods() {
 // ==================== 武器商店（FEATURES.shop） ====================
 // 出售 / 切换武器；FEATURES.shopUpgrades 开启时另售金币购买的「随机强化」（三选一）；技能与强化改为「随机奖励卡」
 let shopTab = 'weapon';
-// 把指定武器换到它对应的槽位并立即手持（弹药补满）；商店购买 / 免费换回共用
-function equipWeaponById(id) {
+// 解析切换武器时要恢复的词缀：指定词缀 > 该武器已拾取的最后一件词缀；未拾取过则无词缀
+function resolveOwnedAffix(baseId, affixId) {
+  if (!featOn('affixDrops')) return null;
+  const list = ownedAffixWeapons[baseId] || [];
+  const pickId = affixId || (list.length ? list[list.length - 1] : null);
+  if (!pickId || list.indexOf(pickId) < 0) return null;
+  const af = weaponAffixById(pickId);
+  return af ? { id: af.id, effects: af.effects } : null;
+}
+// 把指定武器换到它对应的槽位并立即手持（弹药补满）；商店购买 / 免费换回共用（带已拾取词缀时自动恢复词缀）
+function equipWeaponById(id, affixId) {
   const w = weaponById(id);
   if (!w) return false;
   const slot = w.slot === 'primary' ? 0 : 1;
   const idx = weaponIndex(id);
   if (idx < 0) return false;
-  if (slotWeapon[slot] === id) return true;
+  const nextAffix = resolveOwnedAffix(id, affixId);
+  const curAffixId = slotAffix[slot] ? slotAffix[slot].id : null;
+  const nextAffixId = nextAffix ? nextAffix.id : null;
+  if (slotWeapon[slot] === id && curAffixId === nextAffixId) return true;
   slotWeapon[slot] = id;
-  slotAffix[slot] = null;   // 换装武器后旧武器附带的词缀失效（FEATURES.affixDrops）
+  slotAffix[slot] = nextAffix;   // 切回已拾取的词缀武器时恢复词缀，否则清空（FEATURES.affixDrops）
   weaponAmmo[curWeapon] = ammo;
   activeSlot = slot;
   curWeapon = idx;
@@ -6000,15 +6109,20 @@ function buyWeapon(id) {
   renderShop(shopTab);
   if (shopMsgEl) shopMsgEl.textContent = msg;
 }
-function equipOwnedWeapon(id) {
+function equipOwnedWeapon(id, affixId) {
   if (!FEATURES.shop || !ownedWeapons[id]) return;
   const w = weaponById(id);
   if (!w) return;
-  if (slotWeapon[w.slot === 'primary' ? 0 : 1] === id) return;
+  const slot = w.slot === 'primary' ? 0 : 1;
+  const nextAffix = resolveOwnedAffix(id, affixId);
+  const curAffixId = slotAffix[slot] ? slotAffix[slot].id : null;
+  const nextAffixId = nextAffix ? nextAffix.id : null;
+  if (slotWeapon[slot] === id && curAffixId === nextAffixId) return;
   sfx.swap();
-  equipWeaponById(id);
+  equipWeaponById(id, affixId);
   renderShop(shopTab);
-  if (shopMsgEl) shopMsgEl.textContent = '已装备 ' + w.name;
+  const af = nextAffix ? weaponAffixById(nextAffix.id) : null;
+  if (shopMsgEl) shopMsgEl.textContent = '已装备 ' + w.name + (af ? '·' + af.name : '');
 }
 // ==================== 商店随机强化（FEATURES.shopUpgrades）：金币购买 → 黄铜 / 黄金 / 彩色三选一 ====================
 // 花费固定金币打开与奖励卡相同的三选一界面；3 张卡从 5 种属性中各抽 1 种（不重复），稀有度按权重随机，
@@ -6195,17 +6309,25 @@ function renderShop() {
       if (w.slot !== grp.slot) continue;
       const equipped = slotWeapon[grp.idx] === w.id;
       const owned = !!ownedWeapons[w.id];
+      const affixIds = (featOn('affixDrops') && ownedAffixWeapons[w.id]) ? ownedAffixWeapons[w.id] : [];
+      const curAffixId = (equipped && slotAffix[grp.idx]) ? slotAffix[grp.idx].id : null;
       let btn;
-      if (equipped) btn = '<button class="sc-btn" disabled>已装备</button>';
+      if (affixIds.length > 0) btn = '';   // 词缀武器：装备按钮在每条词缀行内
+      else if (equipped) btn = '<button class="sc-btn" disabled>已装备</button>';
       else if (owned) btn = '<button class="sc-btn" data-act="equip" data-id="' + w.id + '">装备</button>';
       else if (gold >= w.price) btn = '<button class="sc-btn buy" data-act="buyweapon" data-id="' + w.id + '">购买 · ' + w.price + ' 金币</button>';
       else btn = '<button class="sc-btn" disabled>金币不足 · ' + w.price + '</button>';
       const st = '伤害 ' + w.body + ' / ' + w.head + ' · 弹匣 ' + weaponMax(wi) + ' · 射速 ' + (1 / w.fireRate).toFixed(1) + '/s';
-      // 词缀武器（FEATURES.affixDrops）：已装备且带词缀时追加一行词缀说明
+      // 已拾取的词缀武器（FEATURES.affixDrops）：列出每件词缀并可直接切换装备
       let affixLine = '';
-      if (equipped && featOn('affixDrops') && slotAffix[grp.idx]) {
-        const af = weaponAffixById(slotAffix[grp.idx].id);
-        if (af) affixLine = '<div class="sc-affix" style="color:' + af.color + '">词缀 · ' + af.name + '：' + af.desc + '</div>';
+      for (let ai = 0; ai < affixIds.length; ai++) {
+        const af = weaponAffixById(affixIds[ai]);
+        if (!af) continue;
+        const on = curAffixId === af.id;
+        const abtn = on
+          ? '<button class="sc-btn" disabled type="button">已装备</button>'
+          : '<button class="sc-btn" data-act="equip" data-id="' + w.id + '" data-affix="' + af.id + '" type="button">装备</button>';
+        affixLine += '<div class="sc-affix sc-affix-row" style="color:' + af.color + '"><span>词缀 · ' + af.name + '：' + af.desc + '</span>' + abtn + '</div>';
       }
       html += '<div class="shop-card' + (equipped ? ' on' : '') + '" style="--sc:' + w.color + '">' +
         '<div class="sc-top"><span class="sc-name">' + w.name + '</span><span class="sc-tag">' + (owned ? '已拥有' : '未拥有') + '</span></div>' +
@@ -6689,6 +6811,7 @@ function animate() {
     updateEnemies(dt);
     updateProjectiles(dt);
     updatePickups(dt);
+    if (state !== 'playing') { renderer.render(scene, camera); return; }   // 拾取词缀武器弹出选择界面：暂停本帧后续战斗更新
     updateLevelFlow(dt);
     updatePortal(dt);
     updateTransients(dt);
@@ -7276,6 +7399,24 @@ document.addEventListener('pointerlockerror', function () {
   });
 })();
 
+// 拾取词缀武器选择界面：替换 / 保留
+// 用 pointerdown 而非 click：触屏模式下状态仍处于刚结束的射击操作，iOS 可能吞掉 click；pointerdown 每个手指独立触发，多点触控也可靠
+function onWeaponPickTap(replace) {
+  if (state !== 'weaponpick') return;
+  if (Date.now() - weaponPickShownAt < 180) return;   // 界面刚弹出时的误触保护
+  sfx.init();
+  sfx.pickup();
+  resolveWeaponPick(replace);
+}
+[weaponPickReplaceBtn, weaponPickKeepBtn].forEach(function (btn, i) {
+  if (!btn) return;
+  btn.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    onWeaponPickTap(i === 0);
+  });
+});
+
 document.getElementById('play-btn').addEventListener('click', function () {
   sfx.init();
   enterTouchFullscreen();   // 触屏模式：尝试全屏 + 锁定横屏，避免浏览器地址栏/手势干扰
@@ -7312,7 +7453,7 @@ if (statsBackBtn) statsBackBtn.addEventListener('click', closeStatsPanel);
       if (!btn || btn.disabled) return;
       const act = btn.getAttribute('data-act');
       const id = btn.getAttribute('data-id');
-      if (act === 'equip') equipOwnedWeapon(id);
+      if (act === 'equip') equipOwnedWeapon(id, btn.getAttribute('data-affix') || null);
       else if (act === 'buyweapon') buyWeapon(id);
       else if (act === 'buyupgrade') buyShopUpgrade();
     });
