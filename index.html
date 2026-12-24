@@ -169,6 +169,10 @@ body.touch-mode #stats-grid *{touch-action:pan-y;}
 .diff-btn.sel{color:#04060d;font-weight:700;background:linear-gradient(90deg,#39e6ff,#8ff7ff);border-color:transparent;box-shadow:0 0 18px rgba(57,230,255,.45);}
 .diff-btn[data-diff="easy"].sel{background:linear-gradient(90deg,#54ff9f,#b6ffd9);box-shadow:0 0 18px rgba(84,255,159,.4);}
 .diff-btn[data-diff="hard"].sel{background:linear-gradient(90deg,#ff3b4d,#ff8a4d);color:#fff;box-shadow:0 0 18px rgba(255,60,80,.5);}
+.diff-btn[data-scene="ice"].sel{background:linear-gradient(90deg,#7ae0ff,#e6f8ff);box-shadow:0 0 18px rgba(122,224,255,.45);}
+.diff-btn[data-scene="desert"].sel{background:linear-gradient(90deg,#ffb347,#ffe08a);box-shadow:0 0 18px rgba(255,179,71,.42);}
+.diff-btn[data-scene="day"].sel{background:linear-gradient(90deg,#2fa8ff,#9ff3ff);box-shadow:0 0 18px rgba(57,200,255,.45);}
+#scene-hint{margin:-2px 0 8px;font-size:11px;letter-spacing:1.5px;line-height:1.5;color:#7fa8c4;}
 .perk-box{position:relative;width:min(840px,94vw);padding:36px 40px 38px;background:linear-gradient(180deg,rgba(9,16,30,.94),rgba(5,9,18,.96));border:1px solid rgba(57,230,255,.28);box-shadow:0 0 60px rgba(0,160,255,.12),inset 0 0 80px rgba(0,120,255,.05);text-align:center;}
 .perk-box::before,.perk-box::after{content:'';position:absolute;width:18px;height:18px;border:2px solid var(--cyan);}
 .perk-box::before{top:-2px;left:-2px;border-right:none;border-bottom:none;}
@@ -308,6 +312,7 @@ h2.good{color:var(--green);text-shadow:0 0 30px rgba(84,255,159,.5);}
 #weapon-pick-screen .menu-box{max-height:94vh;overflow-y:auto;}
 body.touch-mode #weapon-pick-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 body.touch-mode #pause-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+body.touch-mode #start-screen .menu-box{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 .footnote{margin-top:18px;font-size:12px;letter-spacing:1.5px;color:rgba(150,190,215,.5);}
 .stat-row{display:flex;justify-content:center;gap:42px;margin:26px 0 8px;flex-wrap:wrap;}
 .stat-row>div{font-size:11px;letter-spacing:3px;color:#7fa8c4;}
@@ -446,10 +451,12 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .neon-btn{font-size:14px;padding:10px 34px;margin-top:6px;letter-spacing:4px;}
   .weapon-pick-actions{margin-top:12px;gap:10px;}
   .weapon-pick-actions .neon-btn{font-size:13px;padding:9px 24px;letter-spacing:3px;}
+  #start-screen .menu-box{padding:14px 22px;max-height:96vh;overflow-y:auto;}
   #pause-screen .menu-box{padding:12px 20px;max-height:96vh;overflow-y:auto;}
   #pause-screen .menu-box > div{margin-top:6px !important;}
   #pause-screen .mini-btn{font-size:12px;padding:6px 18px;}
   #pause-screen .footnote{margin-top:6px;}
+  #scene-hint{font-size:9.5px;letter-spacing:1px;margin:-2px 0 6px;}
   .footnote{margin-top:10px;font-size:10px;letter-spacing:1px;}
   .diff-row{margin:0 0 6px;gap:6px;}
   .diff-label{font-size:10px;letter-spacing:2px;}
@@ -620,7 +627,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div id="streak"><div id="streak-main"></div><div id="streak-sub"></div></div>
   <div id="streak-bar" class="hidden"><div id="streak-track"><div id="streak-fill"></div></div><span id="streak-label"></span></div>
   <div id="boss-bar" class="hidden">
-    <div id="boss-bar-head"><span class="boss-name">核心守卫 · CORE WARDEN</span><span id="boss-hp-text">0 / 0</span></div>
+    <div id="boss-bar-head"><span id="boss-name" class="boss-name">核心守卫 · CORE WARDEN</span><span id="boss-hp-text">0 / 0</span></div>
     <div id="boss-bar-track"><div id="boss-bar-fill"></div></div>
   </div>
   <div id="reload-hint" class="hidden">换弹中</div>
@@ -694,6 +701,14 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
       <button class="diff-btn sel" data-mode="campaign" type="button">战役 5 关</button>
       <button class="diff-btn" data-mode="endless" type="button">无尽模式</button>
     </div>
+    <div id="scene-row" class="diff-row">
+      <span class="diff-label">场景</span>
+      <button class="diff-btn sel" data-scene="neon" type="button" title="霓虹都市 · NEON CITY">霓虹</button>
+      <button class="diff-btn" data-scene="ice" type="button" title="冰封极地基地 · POLAR BASE">极地</button>
+      <button class="diff-btn" data-scene="desert" type="button" title="沙漠古遗迹 · DESERT RUINS">遗迹</button>
+      <button class="diff-btn" data-scene="day" type="button" title="白昼港湾 · DAYBREAK HARBOR">白昼</button>
+    </div>
+    <div id="scene-hint">场景：霓虹都市 · NEON CITY — 突击者 / 喷吐者 / 重装者 / 首领：核心守卫</div>
     <div id="autofire-row" class="diff-row touch-only">
       <span class="diff-label">触屏辅助</span>
       <button id="autofire-btn" class="diff-btn" type="button">自动开火：关</button>
@@ -723,7 +738,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
     <div class="tagline">战斗已暂停。点击下方按钮返回战场。</div>
     <button id="resume-btn" class="neon-btn">继续战斗</button>
     <div id="shop-row" style="margin-top:10px;"><button id="shop-btn" class="neon-btn mini-btn" type="button">补给商店</button></div>
-    <div id="aim-row" style="margin-top:10px;"><button id="aimassist-btn" class="neon-btn mini-btn sel" type="button">辅助瞄准：开</button></div>
+    <div id="autoattack-row" style="margin-top:10px;"><button id="autoattack-btn" class="neon-btn mini-btn" type="button">自动攻击：关</button></div>
     <div id="stats-row" class="hidden" style="margin-top:10px;"><button id="stats-btn" class="neon-btn mini-btn" type="button">属性总览</button></div>
     <div id="layout-row" class="touch-only" style="margin-top:10px;"><button id="layout-btn" class="neon-btn mini-btn" type="button">自定义按键位置</button></div>
     <div class="footnote desk-only">按 ESC 会释放鼠标指针</div>
@@ -895,6 +910,10 @@ const BARREL_PLAYER_DMG = 24;       // 爆炸桶对玩家自身的最高伤害�
 const AIM_ASSIST_CONE = 0.075;      // 辅助瞄准锥形半角（弧度，约 4.3°）
 const AIM_ASSIST_RANGE = 45;        // 辅助瞄准最远距离（米）
 const AIM_ASSIST_PULL = 0.5;        // 弹道向敌人拉近的比例（0 = 关闭，1 = 完全锁定）
+// 自动攻击（暂停菜单开关）：自动转向最近的可见敌人并持续开火
+const AUTO_ATTACK_RANGE = 32;       // 自动攻击锁定距离（米）
+const AUTO_ATTACK_TURN = 14;        // 视角转向目标的速度（越大越快对准）
+const AUTO_ATTACK_FIRE_CONE = 0.06; // 基本对准后的开火判定角度（弧度，约 3.4°）
 const ELITE_CHANCE = 0.09;          // 普通敌人出生时成为精英的概率
 const ELITE_MAX_ALIVE = 2;          // 同屏精英怪上限
 const ELITE_HP_MUL = 2.6;           // 精英血量倍率
@@ -969,13 +988,16 @@ const perkKickerEl = $('perk-kicker');
 const perkTitleEl = $('perk-title');
 const perkDescEl = $('perk-desc');
 const modeRowEl = $('mode-row');
+const sceneRowEl = $('scene-row');
+const sceneHintEl = $('scene-hint');
 const autofireBtn = $('autofire-btn');
 const autofireRowEl = $('autofire-row');
-const aimAssistBtn = $('aimassist-btn');
-const aimRowEl = $('aim-row');
+const autoAttackBtn = $('autoattack-btn');
+const autoAttackRowEl = $('autoattack-row');
 const bossBarEl = $('boss-bar');
 const bossBarFill = $('boss-bar-fill');
 const bossHpText = $('boss-hp-text');
+const bossNameEl = $('boss-name');
 const perkListEl = $('perk-list');
 const perkScreen = $('perk-screen');
 const perkCardsEl = $('perk-cards');
@@ -1363,7 +1385,8 @@ function resizeGame() {
   renderer.setSize(s[0], s[1], false);
 }
 
-scene.add(new THREE.HemisphereLight(0x93b3ff, 0x0a0a16, 0.58));
+const hemiLight = new THREE.HemisphereLight(0x93b3ff, 0x0a0a16, 0.58);
+scene.add(hemiLight);
 const sun = new THREE.DirectionalLight(0xc7dcff, 0.95);
 sun.position.set(18, 32, 14);
 sun.castShadow = !touchEnabled;
@@ -1386,9 +1409,10 @@ for (let i = 0; i < 800; i++) {
   starPos.push(Math.cos(a) * r, y, Math.sin(a) * r);
 }
 starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
   color: 0x9fd4ff, size: 1.4, sizeAttenuation: true, transparent: true, opacity: 0.7, fog: false, depthWrite: false
-})));
+}));
+scene.add(starField);
 
 function makeGlowTexture() {
   const c = document.createElement('canvas');
@@ -1407,25 +1431,80 @@ function makeGlowTexture() {
 }
 const glowTex = makeGlowTexture();
 
-function makeGridTexture(colorHex) {
+// 地面纹理：style 与 SCENES.floorStyle 对应（neon 原版霓虹网格 / ice 冰面裂纹 / sand 沙地石板 / day 码头水泥砖）
+function makeGridTexture(colorHex, style) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#070b14';
-  g.fillRect(0, 0, 512, 512);
+  const st = style || 'neon';
+  const bright = st !== 'neon';
+  if (st === 'ice') {
+    const grad = g.createLinearGradient(0, 0, 512, 512);
+    grad.addColorStop(0, '#e8f6fd');
+    grad.addColorStop(0.5, '#c8e2f1');
+    grad.addColorStop(1, '#afd3e6');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 14; i++) {
+      g.beginPath();
+      let x = Math.random() * 512;
+      let y = Math.random() * 512;
+      g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) {
+        x += rand(-70, 70);
+        y += rand(-70, 70);
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let i = 0; i < 60; i++) g.fillRect(Math.random() * 512, Math.random() * 512, rand(6, 16), 2);
+  } else if (st === 'sand') {
+    g.fillStyle = '#d8bb84';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = i % 2 ? 'rgba(150,112,55,0.16)' : 'rgba(255,240,200,0.16)';
+      const s = rand(1, 3);
+      g.fillRect(Math.random() * 512, Math.random() * 512, s, s);
+    }
+    // 风化石板缝（古遗迹地砖）
+    g.strokeStyle = 'rgba(120,86,38,0.35)';
+    g.lineWidth = 3;
+    for (let i = 0; i <= 512; i += 128) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+    }
+  } else if (st === 'day') {
+    g.fillStyle = '#cfdae0';
+    g.fillRect(0, 0, 512, 512);
+    // 码头水泥地砖 + 水渍
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.12)' : 'rgba(120,140,150,0.10)';
+      g.fillRect((i % 4) * 128 + 4, Math.floor(i / 4) * 128 + 4, 120, 120);
+    }
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = 'rgba(80,110,130,0.09)';
+      g.fillRect(Math.random() * 512, Math.random() * 512, rand(8, 26), rand(3, 8));
+    }
+  } else {
+    g.fillStyle = '#070b14';
+    g.fillRect(0, 0, 512, 512);
+  }
   const col = new THREE.Color(colorHex);
   const rr = Math.round(col.r * 255);
   const gg = Math.round(col.g * 255);
   const bb = Math.round(col.b * 255);
-  g.strokeStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',0.16)';
+  g.strokeStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',' + (bright ? 0.34 : 0.16) + ')';
   g.lineWidth = 2;
   for (let i = 0; i <= 512; i += 64) {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
     g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
   }
-  g.strokeStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',0.4)';
-  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',' + (bright ? 0.7 : 0.4) + ')';
+  g.lineWidth = bright ? 4 : 3;
   g.strokeRect(0, 0, 512, 512);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -1596,6 +1675,114 @@ function makeEndlessLevel(i) {
     barrels: base.barrels ? base.barrels.map(function (b) { return [b[0], b[1]]; }) : [],
     crates: base.crates.map(function (c) { return { x: c.x, z: c.z, w: c.w, d: c.d, h: c.h }; })
   };
+}
+
+// ==================== 场景主题（开始界面「场景」选择：美术 + 怪物皮肤 + 机制） ====================
+// 每个场景主题决定：天空/雾/灯光/地面纹理/墙体与箱子配色/关卡主题色（accents 依次覆盖 5 关 color）、
+// 场外装饰（decor）、环境机制（slippery 冰面打滑 = 降低地面加速度）、敌人皮肤（skins 按敌人 type 改主题色与名称）、
+// 首领血条名称（bossLine）与首领登场播报（bossAnnounce）。默认 neon 与原版视觉一致。
+// 想新增/修改场景：复制一项改参数即可；skins 按 ENEMY_DEFS 的 type（chaser/spitter/heavy/boss/charger/turret/splitter/healer/splitling）填写。
+const SCENES = {
+  neon: {
+    name: '霓虹都市', en: 'NEON CITY',
+    skinLine: '突击者 / 喷吐者 / 重装者 / 首领：核心守卫',
+    sky: 0x04060d, fog: 0x04060d, fogNear: 36, fogFar: 100, stars: true,
+    hemiSky: 0x93b3ff, hemiGround: 0x0a0a16, hemiInt: 0.58,
+    sunColor: 0xc7dcff, sunInt: 0.95,
+    floorStyle: 'neon', floorRough: 0.95, floorMetal: 0.1,
+    wallColor: 0x0a1322, wallEmissive: 0x000000,
+    crateColor: 0x0d1727, crateEmissive: 0x0a1522,
+    accents: null, pointMul: 1, slippery: false, decor: null,
+    skins: null,
+    bossLine: '核心守卫 · CORE WARDEN',
+    bossAnnounce: ['核心守卫降临', 'CORE WARDEN — 摧毁守卫，方能撤离']
+  },
+  ice: {
+    name: '冰封极地基地', en: 'POLAR BASE',
+    skinLine: '冰霜狼 / 冰锥术士 / 冰甲傀儡 / 首领：冰晶巨兽',
+    sky: 0xaed6ee, fog: 0xcfe5f2, fogNear: 42, fogFar: 165, stars: false,
+    hemiSky: 0xffffff, hemiGround: 0x9fb6c6, hemiInt: 0.85,
+    sunColor: 0xf2fbff, sunInt: 1.15,
+    floorStyle: 'ice', floorRough: 0.28, floorMetal: 0.2,
+    wallColor: 0x9fc0d4, wallEmissive: 0x1a2a36,
+    crateColor: 0x7fa6bd, crateEmissive: 0x1c2f3c,
+    accents: [0x27b7ff, 0x62d8ff, 0x4d8dff, 0x35d6c8, 0x7ae0ff],
+    pointMul: 0.55, slippery: true, decor: 'ice',
+    skins: {
+      chaser:    { name: '冰霜狼',   accent: 0x8fe6ff },
+      spitter:   { name: '冰锥术士', accent: 0xb7a6ff },
+      heavy:     { name: '冰甲傀儡', accent: 0x4fa8e8 },
+      boss:      { name: '冰晶巨兽', accent: 0x66d9ff },
+      charger:   { name: '雪原猎豹', accent: 0x7ad4ff },
+      turret:    { name: '冰晶炮台', accent: 0x5fc8e8 },
+      splitter:  { name: '冰裂体',   accent: 0xa9b8ff },
+      healer:    { name: '极光雪灵', accent: 0x8fffe0 },
+      splitling: { name: '碎冰晶',   accent: 0xc2d4ff }
+    },
+    bossLine: '冰晶巨兽 · GLACIER BEHEMOTH',
+    bossAnnounce: ['冰晶巨兽降临', 'GLACIER BEHEMOTH — 击碎寒冰核心，方能撤离']
+  },
+  desert: {
+    name: '沙漠古遗迹', en: 'DESERT RUINS',
+    skinLine: '沙虫 / 毒蝎射手 / 石像傀儡 / 首领：黄金法老机甲',
+    sky: 0xf2d49a, fog: 0xecd29f, fogNear: 40, fogFar: 160, stars: false,
+    hemiSky: 0xfff1d4, hemiGround: 0xc9a878, hemiInt: 0.8,
+    sunColor: 0xffe6b0, sunInt: 1.4,
+    floorStyle: 'sand', floorRough: 0.92, floorMetal: 0.04,
+    wallColor: 0xb8935e, wallEmissive: 0x2a1f0e,
+    crateColor: 0xa27b47, crateEmissive: 0x2a1e0c,
+    accents: [0xffb347, 0xff8a3c, 0xffd75e, 0xe0a04a, 0xffc24d],
+    pointMul: 0.4, slippery: false, decor: 'desert',
+    skins: {
+      chaser:    { name: '沙虫',       accent: 0xffb347 },
+      spitter:   { name: '毒蝎射手',   accent: 0xd97aff },
+      heavy:     { name: '石像傀儡',   accent: 0xd28a2e },
+      boss:      { name: '黄金法老机甲', accent: 0xffd75e },
+      charger:   { name: '沙暴狼',     accent: 0xff8a4d },
+      turret:    { name: '祭坛炮台',   accent: 0xffa53c },
+      splitter:  { name: '圣甲虫',     accent: 0xe0b84a },
+      healer:    { name: '绿洲祭司',   accent: 0x7fe0a8 },
+      splitling: { name: '小甲虫',     accent: 0xf0d47a }
+    },
+    bossLine: '黄金法老机甲 · GOLDEN PHARAOH',
+    bossAnnounce: ['黄金法老机甲降临', 'GOLDEN PHARAOH — 击破法老机甲，方能撤离']
+  },
+  day: {
+    name: '白昼港湾', en: 'DAYBREAK HARBOR',
+    skinLine: '机械螃蟹 / 巡逻无人机 / 搬运机甲 / 首领：港湾巨炮·利维坦',
+    sky: 0x7fc4ef, fog: 0xb6ddf4, fogNear: 55, fogFar: 190, stars: false,
+    hemiSky: 0xeaf6ff, hemiGround: 0x9fa8a2, hemiInt: 0.85,
+    sunColor: 0xfff4d6, sunInt: 1.5,
+    floorStyle: 'day', floorRough: 0.85, floorMetal: 0.08,
+    wallColor: 0x9aa9b0, wallEmissive: 0x1c262c,
+    crateColor: 0x84939b, crateEmissive: 0x1c272d,
+    accents: [0x2a9df4, 0xff9a3c, 0x2ecc9a, 0xff5f7a, 0xffd75e],
+    pointMul: 0.35, slippery: false, decor: 'day',
+    skins: {
+      chaser:    { name: '机械螃蟹',       accent: 0xff8a4d },
+      spitter:   { name: '巡逻无人机',     accent: 0x5fc8ff },
+      heavy:     { name: '搬运机甲',       accent: 0xffb347 },
+      boss:      { name: '港湾巨炮·利维坦', accent: 0xff5f7a },
+      charger:   { name: '冲锋快艇',       accent: 0x4dd6ff },
+      turret:    { name: '岸防炮台',       accent: 0x39bfff },
+      splitter:  { name: '维修机器人',     accent: 0x9fe0ff },
+      healer:    { name: '太阳能补给机',   accent: 0x8fffc0 },
+      splitling: { name: '迷你维修机',     accent: 0xc8efff }
+    },
+    bossLine: '港湾巨炮·利维坦 · LEVIATHAN',
+    bossAnnounce: ['港湾巨炮·利维坦降临', 'LEVIATHAN — 摧毁港湾巨炮，方能撤离']
+  }
+};
+let selectedSceneId = 'neon';
+function sceneCfg() { return SCENES[selectedSceneId] || SCENES.neon; }
+const LEVELS_ORIG_COLOR = LEVELS.map(function (l) { return l.color; });
+// 开局应用场景：用场景 accents 覆盖前 5 关主题色（无尽追加的关卡保持 ENDLESS_COLORS），并同步首领血条名称
+function applySceneTheme() {
+  const sc = sceneCfg();
+  for (let i = 0; i < LEVELS.length && i < LEVELS_ORIG_COLOR.length; i++) {
+    LEVELS[i].color = (sc.accents && sc.accents.length) ? sc.accents[i % sc.accents.length] : LEVELS_ORIG_COLOR[i];
+  }
+  if (bossNameEl) setText(bossNameEl, sc.bossLine);
 }
 
 const gun = new THREE.Group();
@@ -2865,7 +3052,8 @@ let perkMode = 'sector';   // 强化界面模式：'sector' = 过关三选一 / 
 let endless = false;       // 本局是否为无尽模式
 let endlessChosen = false; // 开始界面选择的模式是否为无尽
 let touchAutoFire = false; // 触屏自动开火开关
-let aimAssistOn = true;    // 辅助瞄准开关（FEATURES.aimAssist）：暂停菜单可切换，偏好写入 localStorage
+let autoAttackOn = false;  // 自动攻击开关（暂停菜单）：自动锁敌转向并开火，偏好写入 localStorage
+let autoAttackFiring = false; // 本帧自动攻击是否已对准目标可开火（updatePlayer 计算 → updateWeapon 读取）
 let barrels = [];          // 当前关卡爆炸桶列表 { group, mesh, x, z, alive }
 let barrelMeshes = [];     // 爆炸桶可被射线命中的网格
 let waveTimer = 0;         // 波次爆发计时
@@ -2889,6 +3077,9 @@ const losRay = new THREE.Raycaster();
 const tmpAim = new THREE.Vector3();
 const autoHitDir = new THREE.Vector3();
 const autoTmp = new THREE.Vector3();
+const autoAtkPos = new THREE.Vector3();
+const autoAtkTgt = new THREE.Vector3();
+const autoAtkCand = [];
 const clock = new THREE.Clock();
 
 function circleBlocked(x, z, r) {
@@ -3290,10 +3481,21 @@ function buildWorld(def) {
   barrels = [];
   barrelMeshes = [];
 
-  const gridTex = makeGridTexture(def.color);
+  // ---- 场景环境主题（天空 / 雾 / 灯光 / 星空 / 地面与墙体配色）----
+  const theme = sceneCfg();
+  scene.background = new THREE.Color(theme.sky);
+  scene.fog = new THREE.Fog(theme.fog, theme.fogNear, theme.fogFar);
+  hemiLight.color.setHex(theme.hemiSky);
+  hemiLight.groundColor.setHex(theme.hemiGround);
+  hemiLight.intensity = theme.hemiInt;
+  sun.color.setHex(theme.sunColor);
+  sun.intensity = theme.sunInt;
+  starField.visible = !!theme.stars;
+
+  const gridTex = makeGridTexture(def.color, theme.floorStyle);
   levelTextures.push(gridTex);
   const floorMat = new THREE.MeshStandardMaterial({
-    map: gridTex, color: 0xffffff, roughness: 0.95, metalness: 0.1
+    map: gridTex, color: 0xffffff, roughness: theme.floorRough, metalness: theme.floorMetal
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -3302,8 +3504,8 @@ function buildWorld(def) {
   obstacleMeshes.push(floor);
 
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0x0a1322, roughness: 0.6, metalness: 0.3,
-    emissive: new THREE.Color(def.color).multiplyScalar(0.04)
+    color: theme.wallColor, roughness: 0.6, metalness: 0.3,
+    emissive: new THREE.Color(theme.wallEmissive).add(new THREE.Color(def.color).multiplyScalar(0.04))
   });
   const stripMat = new THREE.MeshBasicMaterial({ color: def.color });
   const wallDefs = [
@@ -3340,8 +3542,8 @@ function buildWorld(def) {
   }
 
   const crateMat = new THREE.MeshStandardMaterial({
-    color: 0x0d1727, metalness: 0.25, roughness: 0.6,
-    emissive: 0x0a1522, emissiveIntensity: 0.35
+    color: theme.crateColor, metalness: 0.25, roughness: 0.6,
+    emissive: theme.crateEmissive, emissiveIntensity: 0.35
   });
   for (let i = 0; i < def.crates.length; i++) {
     const c = def.crates[i];
@@ -3426,17 +3628,17 @@ function buildWorld(def) {
     }
   }
 
-  const l1 = new THREE.PointLight(def.color, 1.1, 50, 2);
+  const l1 = new THREE.PointLight(def.color, 1.1 * theme.pointMul, 50, 2);
   l1.position.set(-ARENA * 0.7, 9, -ARENA * 0.7);
   world.add(l1);
-  const l2 = new THREE.PointLight(def.color, 0.8, 42, 2);
+  const l2 = new THREE.PointLight(def.color, 0.8 * theme.pointMul, 42, 2);
   l2.position.set(ARENA * 0.7, 7, ARENA * 0.7);
   world.add(l2);
 
   const glows = [[-ARENA + 1, -ARENA + 1], [ARENA - 1, -ARENA + 1], [-ARENA + 1, ARENA - 1], [ARENA - 1, ARENA - 1]];
   for (let i = 0; i < glows.length; i++) {
     const mat = new THREE.SpriteMaterial({
-      map: glowTex, color: def.color, transparent: true, opacity: 0.2,
+      map: glowTex, color: def.color, transparent: true, opacity: 0.2 * theme.pointMul,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     const sp = new THREE.Sprite(mat);
@@ -3445,7 +3647,132 @@ function buildWorld(def) {
     world.add(sp);
   }
 
+  buildSceneDecor(theme, world, def.color);
   portal = createPortal(def);
+}
+
+// ---- 场景装饰（建在 world 内，随 teardownWorld 自动销毁；只做视觉，无碰撞）----
+// ice 冰封极地：雪原 + 场外冰晶尖塔 + 远处雪山；desert 沙漠遗迹：沙地 + 遗迹石柱 + 金字塔 + 烈日；
+// day 白昼港湾：海面 + 云朵 + 太阳 + 场外集装箱
+function buildSceneDecor(theme, world, accent) {
+  const style = theme.decor;
+  if (!style) return;
+  if (style === 'ice') {
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xdcecf6, roughness: 0.95, metalness: 0 });
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), snowMat);
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.y = -0.3;
+    world.add(outer);
+    const iceA = new THREE.MeshStandardMaterial({ color: 0xcdeaff, roughness: 0.2, metalness: 0.1, emissive: 0x2a6f9e, emissiveIntensity: 0.28, transparent: true, opacity: 0.94 });
+    const iceB = new THREE.MeshStandardMaterial({ color: 0x9fd4f2, roughness: 0.25, metalness: 0.1, emissive: 0x1c4f7a, emissiveIntensity: 0.3 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + rand(-0.14, 0.14);
+      const r = ARENA + rand(5, 12);
+      const h = rand(7, 15);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(rand(1.6, 3.2), h, 6), i % 2 ? iceA : iceB);
+      spire.position.set(Math.cos(a) * r, h / 2 - 0.1, Math.sin(a) * r);
+      spire.rotation.y = Math.random() * Math.PI;
+      spire.rotation.z = rand(-0.1, 0.1);
+      world.add(spire);
+    }
+    const peakMat = new THREE.MeshStandardMaterial({ color: 0xbcd6e6, roughness: 0.9, metalness: 0 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.45;
+      const r = rand(84, 104);
+      const h = rand(30, 48);
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(rand(18, 26), h, 5), peakMat);
+      peak.position.set(Math.cos(a) * r, h / 2 - 0.5, Math.sin(a) * r);
+      peak.rotation.y = Math.random() * Math.PI;
+      world.add(peak);
+    }
+  } else if (style === 'desert') {
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xdcc48d, roughness: 0.95, metalness: 0 });
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), sandMat);
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.y = -0.3;
+    world.add(outer);
+    const stoneA = new THREE.MeshStandardMaterial({ color: 0xc9a262, roughness: 0.9, metalness: 0.05 });
+    const stoneB = new THREE.MeshStandardMaterial({ color: 0xa9854e, roughness: 0.95, metalness: 0.05 });
+    const goldMat = new THREE.MeshBasicMaterial({ color: accent });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + rand(-0.12, 0.12);
+      const r = ARENA + rand(5, 14);
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const h = rand(7, 14);
+      const mat = i % 3 === 0 ? stoneB : stoneA;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, h, 8), mat);
+      col.position.set(x, h / 2, z);
+      col.rotation.z = rand(-0.05, 0.05);
+      world.add(col);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.4, 2.6), stoneA);
+      cap.position.set(x, h + 0.2, z);
+      world.add(cap);
+      if (i % 3 === 0) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 2.2), goldMat);
+        band.position.set(x, h * 0.62, z);
+        world.add(band);
+      }
+    }
+    const pyrMat = new THREE.MeshStandardMaterial({ color: 0xd2b070, roughness: 0.92, metalness: 0.03 });
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.9;
+      const r = rand(88, 106);
+      const h = rand(34, 48);
+      const pyr = new THREE.Mesh(new THREE.ConeGeometry(rand(22, 30), h, 4), pyrMat);
+      pyr.position.set(Math.cos(a) * r, h / 2 - 0.5, Math.sin(a) * r);
+      pyr.rotation.y = Math.PI / 4 + rand(-0.15, 0.15);
+      world.add(pyr);
+    }
+    const sunMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xfff1b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const sunSpr = new THREE.Sprite(sunMat);
+    sunSpr.position.set(99, 176, 77);
+    sunSpr.scale.set(70, 70, 1);
+    world.add(sunSpr);
+  } else if (style === 'day') {
+    const seaMat = new THREE.MeshStandardMaterial({ color: 0x2a86c8, roughness: 0.35, metalness: 0.2 });
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), seaMat);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -0.45;
+    world.add(sea);
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rand(-0.2, 0.2);
+      const r = rand(85, 165);
+      const cloud = new THREE.Group();
+      for (let k = 0; k < 4; k++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(rand(7, 12), 8, 6), cloudMat);
+        puff.position.set((k - 1.5) * 9, rand(-1.8, 1.8), rand(-3, 3));
+        puff.scale.y = 0.55;
+        cloud.add(puff);
+      }
+      cloud.position.set(Math.cos(a) * r, rand(42, 78), Math.sin(a) * r);
+      world.add(cloud);
+    }
+    const sunMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xfff6d0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const sunSpr = new THREE.Sprite(sunMat);
+    sunSpr.position.set(99, 176, 77);
+    sunSpr.scale.set(60, 60, 1);
+    world.add(sunSpr);
+    const contCols = [0xff8a3c, 0x2ecc9a, 0xff5f7a, 0x3a9fe0];
+    const contMats = contCols.map(function (c) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.2 }); });
+    const contGeo = new THREE.BoxGeometry(6, 2.6, 2.5);
+    // 场外集装箱堆（2~3 层，高过围墙形成港口天际线）
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + rand(-0.12, 0.12);
+      const r = ARENA + rand(6, 15);
+      const bx = Math.cos(a) * r;
+      const bz = Math.sin(a) * r;
+      const baseRot = -a + Math.PI / 2 + rand(-0.2, 0.2);
+      const layers = 2 + (i % 2);
+      for (let k = 0; k < layers; k++) {
+        const cont = new THREE.Mesh(contGeo, contMats[(i + k) % contMats.length]);
+        cont.position.set(bx + rand(-0.3, 0.3) * k, 1.3 + k * 2.62, bz + rand(-0.3, 0.3) * k);
+        cont.rotation.y = baseRot + (k % 2 ? 0.12 : -0.06);
+        world.add(cont);
+      }
+    }
+  }
 }
 
 function disposeEnemyMaterials(e) {
@@ -3643,10 +3970,13 @@ function spawnEnemy(type, elite, opts) {
   const isBoss = type === 'boss';
   const isBounty = !!o.bounty;
   const isElite = FEATURES.elites && !isBoss && !def.mini && !!elite;
+  // 场景主题敌人皮肤：按 type 套用场景专属主题色（名称显示于场景说明与首领血条/播报）
+  const sc = sceneCfg();
+  const skin = sc.skins && sc.skins[type] ? sc.skins[type] : null;
   let scale = def.scale;
   if (isElite) scale *= ELITE_SCALE;
   const sp = (typeof o.x === 'number' && typeof o.z === 'number') ? { x: o.x, z: o.z } : findSpawnPoint(0.55 * scale + 0.3);
-  let accent = def.accent;
+  let accent = skin ? skin.accent : def.accent;
   if (isElite) accent = 0xffd75e;   // 精英怪：金色描边 / 独眼 / 光环
   // 精英词缀（FEATURES.eliteAffixes）：金色精英出生时随机附带 1 种词缀（经典模式 / 开关关闭时为 null，不消耗随机数）
   const affix = (isElite && featOn('eliteAffixes')) ? ELITE_AFFIXES[Math.floor(Math.random() * ELITE_AFFIXES.length)] : null;
@@ -3709,6 +4039,7 @@ function spawnEnemy(type, elite, opts) {
     ringMat: ringMat,
     glowMat: glowMat,
     accent: accent,
+    mapColor: '#' + ('000000' + accent.toString(16)).slice(-6),
     scale: scale,
     radius: 0.55 * scale,
     hoverBase: 1.25 * scale,
@@ -3778,9 +4109,10 @@ function spawnEnemy(type, elite, opts) {
     // 首领登场：显示顶部血条 + 警报提示
     bossEnemy = enemy;
     bossBarEl.classList.remove('hidden');
+    if (bossNameEl) setText(bossNameEl, sc.bossLine);
     updateBossBar();
     sfx.bossAlarm();
-    announce('核心守卫降临', 'CORE WARDEN — 摧毁守卫，方能撤离');
+    announce(sc.bossAnnounce[0], sc.bossAnnounce[1]);
   }
   return enemy;
 }
@@ -4741,7 +5073,7 @@ function shoot() {
   raycaster.far = 150;
 
   // 辅助瞄准（FEATURES.aimAssist）：准星小锥形范围内有敌人时，把弹道轻微拉向最近的敌人（触屏尤其需要）
-  if (FEATURES.aimAssist && aimAssistOn && enemies.length > 0) {
+  if (FEATURES.aimAssist && enemies.length > 0) {
     let bestDir = null;
     let bestAng = AIM_ASSIST_CONE;
     for (let i = 0; i < enemies.length; i++) {
@@ -5039,7 +5371,7 @@ function updateWeapon(dt) {
   fireTimer -= dt;
   // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）或开启自动开火后准星内有敌人
   const autoFireOn = FEATURES.autoFire && touchEnabled && touchAutoFire && autoFireTarget();
-  const trigger = touchEnabled ? (touchFire || autoFireOn) : (mouseDown && document.pointerLockElement === canvas);
+  const trigger = autoAttackFiring || (touchEnabled ? (touchFire || autoFireOn) : (mouseDown && document.pointerLockElement === canvas));
   if (state === 'playing' && trigger && !reloading) {
     if (fireTimer <= 0 && switchT <= 0) {
       if (ammo > 0) {
@@ -5163,7 +5495,8 @@ function updatePlayer(dt) {
     dx = (fx * f + rx * s) * speed * moveMag;
     dz = (fz * f + rz * s) * speed * moveMag;
   }
-  const accel = player.onGround ? 11 : 3;
+  // 冰封极地场景冰面打滑：地面加速度降低（起步/急停更滑）
+  const accel = player.onGround ? (sceneCfg().slippery ? 4.5 : 11) : 3;
   velX = damp(velX, dx, accel, dt);
   velZ = damp(velZ, dz, accel, dt);
   // 主动冲刺（FEATURES.dash）：激活期间按固定方向高速突进，覆盖普通移动（仍受 collideCircle 阻挡）
@@ -5205,6 +5538,8 @@ function updatePlayer(dt) {
   const targetFov = dashT > 0 ? DASH_FOV : ((sprinting && playerSpeed > 5) ? 82 : 76);
   camera.fov = damp(camera.fov, targetFov, 7, dt);
   camera.updateProjectionMatrix();
+  // 自动攻击（暂停菜单开关）：在写入镜头旋转前先修正 yaw / pitch 对准目标
+  updateAutoAttack(dt);
   camera.position.set(player.x, player.feetY + EYE + bobY, player.z);
   const sh = shake * shake;
   camera.rotation.set(
@@ -5630,7 +5965,7 @@ function drawMinimap() {
     const e = enemies[i];
     const ed = ENEMY_DEFS[e.type] || ENEMY_DEFS.chaser;
     // 悬赏目标品红 / 精英金色（经典模式保持原三色绘制）；新敌人颜色与半径来自 ENEMY_DEFS
-    g.fillStyle = (e.bounty && !PLAIN_MODE) ? '#ff2bd6' : ((e.elite && !PLAIN_MODE) ? '#ffd75e' : ed.mapColor);
+    g.fillStyle = (e.bounty && !PLAIN_MODE) ? '#ff2bd6' : ((e.elite && !PLAIN_MODE) ? '#ffd75e' : (e.mapColor || ed.mapColor));
     g.beginPath();
     g.arc(X(e.group.position.x), Z(e.group.position.z), e.type === 'boss' ? 4.6 : e.type === 'heavy' ? 3.4 : (e.elite && !PLAIN_MODE) ? 3.2 : (ed.mini ? 1.6 : 2.6), 0, Math.PI * 2);
     g.fill();
@@ -5778,6 +6113,60 @@ function autoFireTarget() {
     return true;
   }
   return false;
+}
+
+// 自动攻击（暂停菜单开关）：锁定射程内最近且有视野的敌人，返回该敌人或 null
+function findAutoAttackTarget(eyeX, eyeY, eyeZ) {
+  autoAtkCand.length = 0;
+  const maxD2 = AUTO_ATTACK_RANGE * AUTO_ATTACK_RANGE;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive || e.spawnT > 0) continue;
+    const dx = e.group.position.x - eyeX;
+    const dy = e.group.position.y - eyeY;
+    const dz = e.group.position.z - eyeZ;
+    if (dx * dx + dy * dy + dz * dz > maxD2) continue;
+    autoAtkCand.push(e);
+  }
+  if (autoAtkCand.length === 0) return null;
+  if (autoAtkCand.length > 1) {
+    autoAtkCand.sort(function (a, b) {
+      const ax = a.group.position.x - eyeX, ay = a.group.position.y - eyeY, az = a.group.position.z - eyeZ;
+      const bx = b.group.position.x - eyeX, by = b.group.position.y - eyeY, bz = b.group.position.z - eyeZ;
+      return (ax * ax + ay * ay + az * az) - (bx * bx + by * by + bz * bz);
+    });
+  }
+  autoAtkPos.set(eyeX, eyeY, eyeZ);
+  const lim = Math.min(autoAtkCand.length, 6);   // 依次检测最近几只的视线，避免被障碍物挡住的敌人吸走准星
+  for (let i = 0; i < lim; i++) {
+    const e = autoAtkCand[i];
+    autoAtkTgt.set(e.group.position.x, e.group.position.y + 0.2 * e.scale, e.group.position.z);
+    if (hasLOS(autoAtkPos, autoAtkTgt)) return e;
+  }
+  return null;
+}
+// 自动攻击：每帧把视角平滑转向锁定的敌人，基本对准后持续开火（updateWeapon 读取 autoAttackFiring）
+function updateAutoAttack(dt) {
+  autoAttackFiring = false;
+  if (!autoAttackOn || state !== 'playing') return;
+  const eyeX = player.x, eyeY = player.feetY + EYE, eyeZ = player.z;
+  const target = findAutoAttackTarget(eyeX, eyeY, eyeZ);
+  if (!target) return;
+  const tx = target.group.position.x;
+  const ty = target.group.position.y + 0.2 * target.scale;
+  const tz = target.group.position.z;
+  const dx = tx - eyeX, dy = ty - eyeY, dz = tz - eyeZ;
+  const wantYaw = Math.atan2(-dx, -dz);
+  // 扣除后坐上抬量，保证实际弹道对准目标（镜头 rotation.x = pitch + recoilPitch）
+  const wantPitch = Math.atan2(dy, Math.hypot(dx, dz) || 0.0001) - recoilPitch;
+  let dYaw = wantYaw - yaw;
+  dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
+  const dPitch = wantPitch - pitch;
+  const k = Math.min(1, AUTO_ATTACK_TURN * dt);
+  yaw += dYaw * k;
+  pitch += dPitch * k;
+  pitch = clamp(pitch, -1.45, 1.45);
+  if (Math.abs(dYaw) < AUTO_ATTACK_FIRE_CONE && Math.abs(dPitch) < AUTO_ATTACK_FIRE_CONE) autoAttackFiring = true;
 }
 
 // 屏幕下方击杀徽章：普通击杀=红色准星图标，精英/爆头/首领击杀=金色骷髅图标；pts 为本次击杀得分
@@ -7448,6 +7837,7 @@ document.getElementById('play-btn').addEventListener('click', function () {
   // 模式选择（FEATURES.endless）：无尽模式重开时丢弃上局追加的关卡，把 LEVELS 截回基础 5 关
   if (LEVELS.length > LEVELS_BASE.length) LEVELS.length = LEVELS_BASE.length;
   endless = FEATURES.endless && endlessChosen;
+  applySceneTheme();   // 应用所选场景：覆盖关卡主题色 + 首领血条名称（开局后按场景渲染环境/敌人皮肤）
   resetPlayerMods();   // 清空强化，武器 / 弹夹 / 生命上限回到基础值
   health = maxHealth;   // 初始生命值（基础 100，商店随机强化「角色生命值」可提高上限）
   gameStartTime = performance.now();
@@ -7620,6 +8010,30 @@ if (FEATURES.endless) {
   modeRowEl.classList.add('hidden');
 }
 
+// 场景主题选择：霓虹都市 / 冰封极地基地 / 沙漠古遗迹 / 白昼港湾（偏好存 localStorage：neon_scene）
+const sceneBtns = sceneRowEl ? sceneRowEl.querySelectorAll('.diff-btn') : [];
+function updateSceneHint() {
+  sceneBtns.forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-scene') === selectedSceneId); });
+  if (!sceneHintEl) return;
+  const sc = sceneCfg();
+  setText(sceneHintEl, '场景：' + sc.name + ' · ' + sc.en + (sc.skinLine ? ' — ' + sc.skinLine : ''));
+}
+try {
+  const savedScene = localStorage.getItem('neon_scene');
+  if (savedScene && SCENES[savedScene]) selectedSceneId = savedScene;
+} catch (e) {}
+sceneBtns.forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const id = btn.getAttribute('data-scene');
+    if (!SCENES[id]) return;
+    selectedSceneId = id;
+    try { localStorage.setItem('neon_scene', id); } catch (err) {}
+    updateSceneHint();
+  });
+});
+updateSceneHint();
+applySceneTheme();
+
 // 触屏自动开火开关（FEATURES.autoFire）：偏好存 localStorage（neon_autofire），下次打开自动记住
 function updateAutoFireBtn() {
   if (!autofireBtn) return;
@@ -7639,24 +8053,23 @@ if (FEATURES.autoFire && autofireBtn) {
   autofireRowEl.classList.add('hidden');
 }
 
-// 辅助瞄准开关（FEATURES.aimAssist）：放在暂停菜单里，偏好写入 localStorage（neon_aimassist），默认开启
-function updateAimAssistBtn() {
-  if (!aimAssistBtn) return;
-  aimAssistBtn.textContent = '辅助瞄准：' + (aimAssistOn ? '开' : '关');
-  aimAssistBtn.classList.toggle('sel', aimAssistOn);
+// 自动攻击开关（暂停菜单）：自动转向最近的可见敌人并开火，偏好写入 localStorage（neon_autoattack）
+function updateAutoAttackBtn() {
+  if (!autoAttackBtn) return;
+  autoAttackBtn.textContent = '自动攻击：' + (autoAttackOn ? '开' : '关');
+  autoAttackBtn.classList.toggle('sel', autoAttackOn);
 }
-try { aimAssistOn = localStorage.getItem('neon_aimassist') !== '0'; } catch (e) {}
-updateAimAssistBtn();
-if (FEATURES.aimAssist && aimAssistBtn) {
-  aimAssistBtn.addEventListener('click', function (e) {
+try { autoAttackOn = localStorage.getItem('neon_autoattack') === '1'; } catch (e) {}
+updateAutoAttackBtn();
+if (autoAttackBtn) {
+  autoAttackBtn.addEventListener('click', function (e) {
     if (e) e.preventDefault();
     sfx.init();
-    aimAssistOn = !aimAssistOn;
-    try { localStorage.setItem('neon_aimassist', aimAssistOn ? '1' : '0'); } catch (err) {}
-    updateAimAssistBtn();
+    autoAttackOn = !autoAttackOn;
+    autoAttackFiring = false;
+    try { localStorage.setItem('neon_autoattack', autoAttackOn ? '1' : '0'); } catch (err) {}
+    updateAutoAttackBtn();
   });
-} else if (aimRowEl) {
-  aimRowEl.classList.add('hidden');
 }
 
 // 触屏模式初始化：手机 / 平板自动开启（桌面浏览器 body 不加 touch-mode，触控界面保持隐藏）
