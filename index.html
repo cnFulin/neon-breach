@@ -110,6 +110,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dff
 .dmg-pop.head{font-size:27px;color:#ffd75e;text-shadow:0 0 12px rgba(255,200,70,.95),0 1px 2px rgba(0,0,0,.85);}
 .dmg-pop.crit{font-size:30px;color:#ff8a5c;text-shadow:0 0 14px rgba(255,138,92,.95),0 1px 2px rgba(0,0,0,.85);}
 .dmg-pop.gold{font-size:18px;color:#ffd75e;text-shadow:0 0 12px rgba(255,200,70,.9),0 1px 2px rgba(0,0,0,.85);}
+.dmg-pop.bleed{font-size:17px;color:#ff5b6e;text-shadow:0 0 12px rgba(255,60,90,.9),0 1px 2px rgba(0,0,0,.85);}
+.dmg-pop.burn{font-size:17px;color:#ff9a3c;text-shadow:0 0 12px rgba(255,140,50,.9),0 1px 2px rgba(0,0,0,.85);}
 /* 伤害数字强化（FEATURES.damageNumbers）：暴击专属大字 + 金红渐变 + 「暴击」标签 + 爆裂光环 */
 .dmg-pop.critx{font-size:38px;letter-spacing:1px;color:#ffe27a;background:linear-gradient(180deg,#fff6c2 0%,#ffd75e 36%,#ff8a3c 70%,#ff3b30 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 6px rgba(255,150,60,.95)) drop-shadow(0 0 16px rgba(255,60,40,.6));animation:dmgCritFloat .95s cubic-bezier(.15,.75,.25,1) forwards;}
 .dmg-pop.critx::before{content:'';position:absolute;left:50%;top:50%;width:88px;height:88px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.6) 0%,rgba(255,110,50,.34) 40%,rgba(255,60,40,0) 72%);z-index:-1;pointer-events:none;animation:critBurst .55s ease-out forwards;}
@@ -518,7 +520,7 @@ body.touch-mode #ammo-panel{right:132px;bottom:100px;}
   .stat-sub{font-size:8px;margin-top:1px;}
   #stats-back-btn{margin-top:6px;}
 }
-/* ---- 割草强化：局内升级能量条 / 连杀进度条 / 命中反馈 / 触屏自动开火 ---- */
+/* ---- 割草强化：局内升级能量条 / 连杀进度条 / 命中反馈 ---- */
 #xp-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
 #xp-lv{font-family:var(--num-font);font-size:9px;letter-spacing:1.5px;color:#ffd75e;white-space:nowrap;text-shadow:0 0 8px rgba(255,215,94,.5);}
 #xp-bar{flex:1;height:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,215,94,.22);overflow:hidden;}
@@ -634,12 +636,14 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
   <div id="weapon-bar" class="hidden">
     <span class="w-slot" data-w="0"><i>1</i><span class="w-name">AK47</span></span>
     <span class="w-slot" data-w="1"><i>2</i><span class="w-name">M9 手枪</span></span>
+    <span class="w-slot" data-w="2"><i>3</i><span class="w-name">战术匕首</span></span>
+    <span class="w-slot" data-w="3"><i>4</i><span class="w-name">破片手雷</span></span>
   </div>
   <div id="ammo-panel">
     <div id="ammo-num">30</div>
     <div id="ammo-sub">30 · AK47 · STANDARD</div>
   </div>
-  <div id="controls-hint">WASD 移动 · SPACE 跳跃 · SHIFT 疾跑 · E 冲刺 · R 换弹 · 左键射击 · Q / 1-2 / 滚轮 切换主/副武器 · ESC 暂停进商店</div>
+  <div id="controls-hint">WASD 移动 · SPACE 跳跃（可跳上阶梯箱子） · SHIFT 疾跑 · E 冲刺 · R 换弹 · 左键射击/挥砍/投掷 · Q / 1-4 / 滚轮 切换武器 · ESC 暂停进商店</div>
   <div id="announce"><div id="announce-main"></div><div id="announce-sub"></div></div>
   <div id="vignette"></div>
   <div id="lowhp"></div>
@@ -709,10 +713,6 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
       <button class="diff-btn" data-scene="day" type="button" title="白昼港湾 · DAYBREAK HARBOR">白昼</button>
     </div>
     <div id="scene-hint">场景：霓虹都市 · NEON CITY — 突击者 / 喷吐者 / 重装者 / 首领：核心守卫</div>
-    <div id="autofire-row" class="diff-row touch-only">
-      <span class="diff-label">触屏辅助</span>
-      <button id="autofire-btn" class="diff-btn" type="button">自动开火：关</button>
-    </div>
     <button id="play-btn" class="neon-btn">开始任务</button>
     <div class="footnote desk-only">开始后将锁定鼠标指针 · 建议使用桌面浏览器</div>
     <div class="footnote touch-only">触屏模式 · 横屏游玩 · 暂停菜单可自定义按键位置</div>
@@ -857,7 +857,6 @@ const FEATURES = {
   hitstop: true,          // 割草: 重击顿帧 + 命中音效/准星闪白
   endless: true,          // 割草: 无尽模式（开局可选；通关 5 关后继续生成递增关卡）
   perfOpt: true,          // 割草: 性能优化（伤害飘字/火花对象池、移动端粒子减半、动态像素比、小地图节流）
-  autoFire: true,         // 割草: 触屏自动开火开关（准星锥形内有敌人时自动射击）
   dash: true,             // 新增: 主动冲刺技能（E 键 / 触屏冲刺按钮，带冷却，可被「相位推进器」强化缩减冷却）
   touchLayout: true,      // 新增: 触屏按键自定义位置（暂停菜单 → 自定义按键位置，拖动后自动保存）
   gold: true,             // 新增: 击杀掉落金币 + 金币 HUD（商店消费货币）
@@ -942,6 +941,7 @@ const MAG = 50;            // 【单个弹夹容量】每梭子子弹数
 const RELOAD_TIME = 1.6;   // 换弹耗时（秒），改小=换弹更快
 const FIRE_RATE = 0.115;   // 射击间隔（秒/发），越小射速越快（0.115≈每分钟520发）
 const PLAYER_R = 0.45;     // 玩家碰撞半径（米），影响被敌人/箱子阻挡的距离
+const PLATFORM_EDGE = 0.3; // 站箱顶边缘容错（米）：身体中心在箱顶外该距离内仍算踩稳在箱面上
 const MAP_SIZE = 150;      // 右上角小地图画布尺寸（像素）
 
 const canvas = $('game');
@@ -991,8 +991,6 @@ const perkDescEl = $('perk-desc');
 const modeRowEl = $('mode-row');
 const sceneRowEl = $('scene-row');
 const sceneHintEl = $('scene-hint');
-const autofireBtn = $('autofire-btn');
-const autofireRowEl = $('autofire-row');
 const autoAttackBtn = $('autoattack-btn');
 const autoAttackRowEl = $('autoattack-row');
 const bossBarEl = $('boss-bar');
@@ -1106,6 +1104,27 @@ class SFX {
       this.tone(1400, 90, 0.34, 0.32, 'sawtooth');
       this.tone(260, 60, 0.4, 0.28, 'square', 0.01);
       this.noise(0.3, 'bandpass', 3000, 300, 0.3);
+    } else if (weapon === 'knife') {
+      // 匕首挥砍：短促破空声
+      this.noise(0.09, 'bandpass', 1800, 4200, 0.2);
+      this.tone(720, 320, 0.07, 0.06, 'triangle');
+    } else if (weapon === 'axe') {
+      // 战斧重挥：低沉风声
+      this.noise(0.2, 'bandpass', 900, 320, 0.3);
+      this.tone(190, 70, 0.16, 0.16, 'sine');
+    } else if (weapon === 'baton') {
+      // 电击棍：电流噼啪
+      this.noise(0.08, 'bandpass', 2200, 5200, 0.2);
+      this.tone(980, 420, 0.12, 0.1, 'sawtooth');
+      this.tone(1600, 800, 0.06, 0.06, 'square', 0.02);
+    } else if (weapon === 'frag' || weapon === 'molotov' || weapon === 'cryo') {
+      // 投掷物出手：轻快破空 + 提示音
+      this.noise(0.16, 'bandpass', 500, 1800, 0.2);
+      this.tone(weapon === 'cryo' ? 900 : 320, weapon === 'cryo' ? 1500 : 620, 0.14, 0.08, weapon === 'cryo' ? 'triangle' : 'sine');
+    } else if (weapon === 'knives') {
+      // 裂伤飞刀：三连掷出
+      this.noise(0.08, 'highpass', 2400, 5200, 0.16);
+      this.tone(1200, 520, 0.08, 0.07, 'triangle');
     } else {
       this.noise(0.1, 'lowpass', 4200, 320, 0.5);
       this.tone(150, 46, 0.13, 0.4, 'sine');
@@ -1561,6 +1580,8 @@ function comp(chasers, spitters, heavies, boss) {
 //   portal   : 清场后传送门出现的坐标 { x, z }（范围 -24~24；玩家出生点固定为 (0, 21)）
 //   enemies  : 本关敌人总数与构成，见 comp()
 //   crates   : 掩体/箱子列表，x,z 为中心点坐标，w/d/h 分别为 X 长 / Z 宽 / 高（米）
+//              阶梯箱子（参考 CF 运输船货箱布局）：玩家可以跳上箱顶站立射击（SPACE / 触屏跳跃），敌人仍被箱子挡住；
+//              玩家最大跳跃高度约 1 米，所以单级高差控制在 0.8 米以内：0.8 矮箱 → 1.6 中箱 → 2.4 高台，逐级跳上去
 //   barrels  : 爆炸桶位置列表 [x, z]（FEATURES.barrels 控制是否生成；可被子弹引爆，连锁范围伤害）
 //
 // ---------- 如何修改"怪物数量"（看这里就够） ----------
@@ -1580,15 +1601,28 @@ const LEVELS = [
     maxAlive: 5,                 // 同屏最多 5 只（本关共 6 只，排队 1 只；改大=开场同时出现更多）
     portal: { x: 0, z: 0 },
     enemies: comp(6, 0, 0),      // 第 1 关敌人总数：6 近战 / 0 远程 / 0 重装（改这 3 个数字即可增减）
-    barrels: [[-4, 0], [4, 0], [-14, -10], [14, -10], [0, -5]],
+    barrels: [[-4, 0], [4, 0], [-18, -4], [18, -4], [0, -5]],
+    // 运输船式阶梯货箱（出生点在 +Z 侧 (0,21)，面向 -Z 作战；单级高差 0.8 米，逐级可跳上箱顶）
     crates: [
-      { x: -8, z: -7, w: 3, d: 3, h: 2.2 },
-      { x: 8, z: -7, w: 3, d: 3, h: 2.2 },
-      { x: -8, z: 7, w: 3, d: 3, h: 2.2 },
-      { x: 8, z: 7, w: 3, d: 3, h: 2.2 },
-      { x: -7, z: 13, w: 2.6, d: 2.6, h: 2.2 },
-      { x: 7, z: 13, w: 2.6, d: 2.6, h: 2.2 },
-      { x: 0, z: -14, w: 8, d: 1.6, h: 2.0 }
+      { x: -7.2, z: 14, w: 3.2, d: 2.4, h: 0.8 },     // 出生点左侧阶梯：第一级矮箱
+      { x: -9.6, z: 14, w: 3.2, d: 2.0, h: 1.6 },     // 出生点左侧阶梯：第二级中箱（比矮箱薄 0.4，避免侧面共面闪烁）
+      { x: 7.2, z: 14, w: 3.2, d: 2.4, h: 0.8 },      // 出生点右侧阶梯：第一级矮箱
+      { x: 9.6, z: 14, w: 3.2, d: 2.0, h: 1.6 },      // 出生点右侧阶梯：第二级中箱
+      { x: -12.0, z: 0, w: 5.0, d: 8.0, h: 1.6 },     // 左路集装箱平台（中层）
+      { x: -8.78, z: 0, w: 1.8, d: 3.2, h: 0.8 },     // 左路平台内侧台阶（第一级，朝中路）
+      { x: -13.1, z: 0, w: 2.6, d: 4.0, h: 2.4 },     // 左路平台高箱（第三级）
+      { x: 12.0, z: 0, w: 5.0, d: 8.0, h: 1.6 },      // 右路集装箱平台（中层）
+      { x: 8.78, z: 0, w: 1.8, d: 3.2, h: 0.8 },      // 右路平台内侧台阶（第一级，朝中路）
+      { x: 13.1, z: 0, w: 2.6, d: 4.0, h: 2.4 },      // 右路平台高箱（第三级）
+      { x: 0, z: -11, w: 8.0, d: 5.0, h: 0.8 },       // 中央阶梯高台（中桥）：底层
+      { x: 0, z: -11, w: 5.6, d: 3.4, h: 1.6 },       // 中央阶梯高台：中层
+      { x: 0, z: -11, w: 3.2, d: 2.0, h: 2.4 },       // 中央阶梯高台：顶层
+      { x: -12.5, z: -12, w: 6.0, d: 5.0, h: 1.6 },   // 左远集装箱
+      { x: -12.5, z: -8.75, w: 3.2, d: 1.8, h: 0.8 }, // 左远集装箱朝南台阶
+      { x: -12.5, z: -12.9, w: 3.6, d: 2.2, h: 2.4 }, // 左远集装箱顶部高箱
+      { x: 12.5, z: -12, w: 6.0, d: 5.0, h: 1.6 },    // 右远集装箱
+      { x: 12.5, z: -8.75, w: 3.2, d: 1.8, h: 0.8 },  // 右远集装箱朝南台阶
+      { x: 12.5, z: -12.9, w: 3.6, d: 2.2, h: 2.4 }   // 右远集装箱顶部高箱
     ]
   },
   {
@@ -1598,14 +1632,21 @@ const LEVELS = [
     portal: { x: -17, z: -17 },
     enemies: comp(6, 2, 0),      // 第 2 关敌人总数：6 近战 / 2 远程 / 0 重装
     barrels: [[-14, 6], [-4, -3], [10, 6], [10, -10], [0, 13], [18, 0]],
+    // 运输船式货舱：左右两条长集装箱通道（南端台阶登顶、北端高箱）+ 中央阶梯货堆，中间留出纵向主通道
     crates: [
-      { x: -6, z: -8, w: 10, d: 2.4, h: 2.8 },
-      { x: 6, z: -2, w: 2.4, d: 10, h: 2.8 },
-      { x: -6, z: 8, w: 10, d: 2.4, h: 2.8 },
-      { x: 14, z: -14, w: 2.4, d: 2.4, h: 3.4 },
-      { x: -16, z: -2, w: 2.4, d: 2.4, h: 2.4 },
-      { x: 14, z: 12, w: 6, d: 2.4, h: 2.2 },
-      { x: -6, z: 17, w: 2.4, d: 4, h: 2.4 }
+      { x: -7.0, z: 15, w: 3.4, d: 2.4, h: 0.8 },     // 出生点左侧矮阶梯
+      { x: -9.5, z: 15, w: 3.4, d: 2.0, h: 1.6 },     // 出生点左侧中箱
+      { x: 7.0, z: 15, w: 3.4, d: 2.4, h: 0.8 },      // 出生点右侧矮阶梯
+      { x: 9.5, z: 15, w: 3.4, d: 2.0, h: 1.6 },      // 出生点右侧中箱
+      { x: -13.5, z: -4, w: 4.2, d: 12.0, h: 1.6 },   // 左路长集装箱（中层）
+      { x: -13.5, z: 2.75, w: 3.2, d: 1.8, h: 0.8 },  // 左路集装箱南端台阶（第一级）
+      { x: -13.5, z: -7.4, w: 3.2, d: 4.0, h: 2.4 },  // 左路集装箱北端高箱（第三级）
+      { x: 13.5, z: -4, w: 4.2, d: 12.0, h: 1.6 },    // 右路长集装箱（中层）
+      { x: 13.5, z: 2.75, w: 3.2, d: 1.8, h: 0.8 },   // 右路集装箱南端台阶（第一级）
+      { x: 13.5, z: -7.4, w: 3.2, d: 4.0, h: 2.4 },   // 右路集装箱北端高箱（第三级）
+      { x: 0, z: -9, w: 6.4, d: 4.8, h: 0.8 },        // 中央货堆：底层
+      { x: 0, z: -9, w: 4.0, d: 3.2, h: 1.6 },        // 中央货堆：中层
+      { x: 0, z: -9, w: 1.6, d: 1.6, h: 2.4 }         // 中央货堆：顶层
     ]
   },
   {
@@ -1614,15 +1655,28 @@ const LEVELS = [
     maxAlive: 7,                 // 同屏最多 7 只（本关共 11 只，排队 4 只）
     portal: { x: 17, z: -17 },
     enemies: comp(7, 3, 1),      // 第 3 关敌人总数：7 近战 / 3 远程 / 1 重装
-    barrels: [[-8, 0], [8, 0], [0, -8], [0, 8], [-17, -8], [17, 8]],
+    barrels: [[-8, 0], [8, 0], [0, -8], [0, 8], [-18.5, -8], [18.5, 8]],
+    // 运输船式对称甲板：中央 3 级反应堆基座（四面都能逐级跳上）+ 四角阶梯集装箱组 + 出生点两侧矮阶梯
     crates: [
-      { x: 0, z: 0, w: 6, d: 6, h: 3.0 },
-      { x: -14, z: -14, w: 3, d: 3, h: 2.4 },
-      { x: 14, z: -14, w: 3, d: 3, h: 2.4 },
-      { x: -14, z: 14, w: 3, d: 3, h: 2.4 },
-      { x: 14, z: 14, w: 3, d: 3, h: 2.4 },
-      { x: 0, z: -16, w: 6, d: 1.6, h: 2.2 },
-      { x: 0, z: 16, w: 6, d: 1.6, h: 2.2 }
+      { x: 0, z: 0, w: 9.6, d: 9.6, h: 0.8 },         // 中央基座：底层
+      { x: 0, z: 0, w: 7.2, d: 7.2, h: 1.6 },         // 中央基座：中层
+      { x: 0, z: 0, w: 4.8, d: 4.8, h: 2.4 },         // 中央基座：顶层
+      { x: -14, z: -10, w: 5.0, d: 4.0, h: 1.6 },     // 左远角集装箱（中层）
+      { x: -14, z: -7.25, w: 3.0, d: 1.8, h: 0.8 },   // 左远角集装箱朝内台阶
+      { x: -14, z: -11, w: 3.4, d: 1.8, h: 2.4 },     // 左远角集装箱高箱
+      { x: 14, z: -10, w: 5.0, d: 4.0, h: 1.6 },      // 右远角集装箱（中层）
+      { x: 14, z: -7.25, w: 3.0, d: 1.8, h: 0.8 },    // 右远角集装箱朝内台阶
+      { x: 14, z: -11, w: 3.4, d: 1.8, h: 2.4 },      // 右远角集装箱高箱
+      { x: -14, z: 10, w: 5.0, d: 4.0, h: 1.6 },      // 左近角集装箱（中层）
+      { x: -14, z: 7.25, w: 3.0, d: 1.8, h: 0.8 },    // 左近角集装箱朝内台阶
+      { x: -14, z: 11, w: 3.4, d: 1.8, h: 2.4 },      // 左近角集装箱高箱
+      { x: 14, z: 10, w: 5.0, d: 4.0, h: 1.6 },       // 右近角集装箱（中层）
+      { x: 14, z: 7.25, w: 3.0, d: 1.8, h: 0.8 },     // 右近角集装箱朝内台阶
+      { x: 14, z: 11, w: 3.4, d: 1.8, h: 2.4 },       // 右近角集装箱高箱
+      { x: -6.8, z: 16, w: 3.2, d: 2.2, h: 0.8 },     // 出生点左侧矮阶梯
+      { x: -9.2, z: 16, w: 3.2, d: 1.8, h: 1.6 },     // 出生点左侧中箱
+      { x: 6.8, z: 16, w: 3.2, d: 2.2, h: 0.8 },      // 出生点右侧矮阶梯
+      { x: 9.2, z: 16, w: 3.2, d: 1.8, h: 1.6 }       // 出生点右侧中箱
     ]
   },
   {
@@ -1632,16 +1686,25 @@ const LEVELS = [
     portal: { x: -17, z: 17 },
     enemies: comp(8, 4, 2),      // 第 4 关敌人总数：8 近战 / 4 远程 / 2 重装
     barrels: [[-17, -8], [17, -8], [-17, 8], [17, 8], [-4, -17], [4, 17]],
+    // 运输船式错层甲板：右路指挥高台（内侧台阶 0.8 → 平台 1.6 → 高箱 2.4）、左路阶梯金字塔、中央矮货堆、出生点矮阶梯、远右与左近阶梯组
     crates: [
-      { x: -10, z: -10, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 10, z: -10, w: 2.6, d: 2.6, h: 3.4 },
-      { x: -10, z: 10, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 10, z: 10, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 0, z: -8, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 0, z: 8, w: 2.6, d: 2.6, h: 3.4 },
-      { x: -8, z: 0, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 8, z: 0, w: 2.6, d: 2.6, h: 3.4 },
-      { x: 0, z: 0, w: 5, d: 2, h: 2.6 }
+      { x: 12.5, z: -2, w: 6.0, d: 10.0, h: 1.6 },    // 右路指挥高台（中层）
+      { x: 8.75, z: -2, w: 1.8, d: 3.4, h: 0.8 },     // 高台内侧台阶（朝中路，第一级）
+      { x: 12.5, z: -5.0, w: 4.0, d: 3.6, h: 2.4 },   // 高台上的高箱（第三级）
+      { x: -11.5, z: -7, w: 6.4, d: 5.6, h: 0.8 },    // 左路阶梯金字塔：底层
+      { x: -11.5, z: -7, w: 4.0, d: 4.0, h: 1.6 },    // 左路阶梯金字塔：中层
+      { x: -11.5, z: -7, w: 2.2, d: 2.4, h: 2.4 },    // 左路阶梯金字塔：顶层
+      { x: 0, z: -2, w: 5.0, d: 3.6, h: 0.8 },        // 中央矮货堆：底层
+      { x: 0, z: -2, w: 2.6, d: 2.2, h: 1.6 },        // 中央矮货堆：中层
+      { x: -6.8, z: 15.5, w: 3.2, d: 2.2, h: 0.8 },   // 出生点左侧矮阶梯
+      { x: -9.2, z: 15.5, w: 3.2, d: 1.8, h: 1.6 },   // 出生点左侧中箱
+      { x: 6.8, z: 15.5, w: 3.2, d: 2.2, h: 0.8 },    // 出生点右侧矮阶梯
+      { x: 9.2, z: 15.5, w: 3.2, d: 1.8, h: 1.6 },    // 出生点右侧中箱
+      { x: 14.0, z: -15.0, w: 5.0, d: 5.0, h: 1.6 },  // 远右集装箱（中层）
+      { x: 14.0, z: -11.75, w: 3.0, d: 1.8, h: 0.8 }, // 远右集装箱朝南台阶
+      { x: 14.0, z: -16.1, w: 3.4, d: 2.2, h: 2.4 },  // 远右集装箱高箱
+      { x: -12.4, z: 5.5, w: 3.2, d: 2.6, h: 0.8 },   // 左近阶梯：第一级矮箱
+      { x: -15.6, z: 5.5, w: 3.2, d: 2.6, h: 1.6 }    // 左近阶梯：第二级中箱
     ]
   },
   {
@@ -1655,17 +1718,27 @@ const LEVELS = [
     // 想改第 5 关数量时，只改下面 comp(8, 4, 2, 1) 里的数字即可；最后一个 1 改成 0 就没有首领了
     enemies: FEATURES.boss ? comp(8, 4, 2, 1) : comp(10, 5, 3),
     barrels: [[-8, 0], [8, 0], [0, -9], [0, 9], [-16, -16], [16, -16], [-16, 16]],
+    // 运输船式首领竞技场：中央 3 级阶梯核心台（四面可逐级跳上）+ 四角阶梯集装箱组 + 出生点两侧矮阶梯
     crates: [
-      { x: 0, z: 0, w: 8, d: 8, h: 4.0 },
-      { x: -12, z: -12, w: 2.6, d: 2.6, h: 3.2 },
-      { x: 12, z: -12, w: 2.6, d: 2.6, h: 3.2 },
-      { x: -12, z: 12, w: 2.6, d: 2.6, h: 3.2 },
-      { x: 12, z: 12, w: 2.6, d: 2.6, h: 3.2 },
-      { x: -18, z: 0, w: 2.4, d: 6, h: 2.6 },
-      { x: 18, z: 0, w: 2.4, d: 6, h: 2.6 },
-      { x: 0, z: -18, w: 6, d: 2.4, h: 2.6 },
-      { x: -8, z: 18, w: 2.6, d: 2.4, h: 2.6 },
-      { x: 8, z: 18, w: 2.6, d: 2.4, h: 2.6 }
+      { x: 0, z: 0, w: 8.4, d: 8.4, h: 0.8 },         // 中央核心台：底层
+      { x: 0, z: 0, w: 6.0, d: 6.0, h: 1.6 },         // 中央核心台：中层
+      { x: 0, z: 0, w: 3.6, d: 3.6, h: 2.4 },         // 中央核心台：顶层
+      { x: -13.5, z: -10.5, w: 5.0, d: 4.0, h: 1.6 }, // 左远角集装箱（中层）
+      { x: -13.5, z: -7.75, w: 3.0, d: 1.8, h: 0.8 }, // 左远角集装箱朝内台阶
+      { x: -13.5, z: -11.45, w: 3.4, d: 1.8, h: 2.4 },// 左远角集装箱高箱
+      { x: 13.5, z: -10.5, w: 5.0, d: 4.0, h: 1.6 },  // 右远角集装箱（中层）
+      { x: 13.5, z: -7.75, w: 3.0, d: 1.8, h: 0.8 },  // 右远角集装箱朝内台阶
+      { x: 13.5, z: -11.45, w: 3.4, d: 1.8, h: 2.4 }, // 右远角集装箱高箱
+      { x: -13.5, z: 10.5, w: 5.0, d: 4.0, h: 1.6 },  // 左近角集装箱（中层）
+      { x: -13.5, z: 7.75, w: 3.0, d: 1.8, h: 0.8 },  // 左近角集装箱朝内台阶
+      { x: -13.5, z: 11.45, w: 3.4, d: 1.8, h: 2.4 }, // 左近角集装箱高箱
+      { x: 13.5, z: 10.5, w: 5.0, d: 4.0, h: 1.6 },   // 右近角集装箱（中层）
+      { x: 13.5, z: 7.75, w: 3.0, d: 1.8, h: 0.8 },   // 右近角集装箱朝内台阶
+      { x: 13.5, z: 11.45, w: 3.4, d: 1.8, h: 2.4 },  // 右近角集装箱高箱
+      { x: -6.8, z: 16, w: 3.2, d: 2.2, h: 0.8 },     // 出生点左侧矮阶梯
+      { x: -9.2, z: 16, w: 3.2, d: 1.8, h: 1.6 },     // 出生点左侧中箱
+      { x: 6.8, z: 16, w: 3.2, d: 2.2, h: 0.8 },      // 出生点右侧矮阶梯
+      { x: 9.2, z: 16, w: 3.2, d: 1.8, h: 1.6 }       // 出生点右侧中箱
     ]
   }
 ];
@@ -2346,6 +2419,80 @@ const destSideTex = makeGunTexture(512, 192, function (g, w, h) {
   gunMesh(g, new THREE.BoxGeometry(0.076, 0.02, 0.1), gunDarkMat, 0, -0.205, 0.135, 0.28, 0, 0);
 })();
 
+// —— 近战 / 投掷武器材质（rig 4~7 共用，配色在 applyWeaponLook 里按武器切换） ——
+const meleeSteelMat = new THREE.MeshStandardMaterial({ color: 0xc8d4e2, metalness: 0.92, roughness: 0.2 });
+const meleeDarkMat = new THREE.MeshStandardMaterial({ color: 0x161d28, metalness: 0.6, roughness: 0.45 });
+const meleeWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1c, metalness: 0.25, roughness: 0.75 });
+const meleeGlowMat = new THREE.MeshBasicMaterial({ color: 0x39e6ff });
+const throwBodyMat = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.55, roughness: 0.35, emissive: 0x4a2a08, emissiveIntensity: 0.5 });
+const throwGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd75e });
+
+// 5 号枪模：战术匕首（rig 4：握把 + 护手 + 双刃刀身 + 发光刃线）
+(function buildKnifeRig() {
+  const g = makeGunRig('gunKnife');
+  gunCapsule(g, 0.032, 0.12, meleeDarkMat, 0, -0.02, 0.10, Math.PI / 2);
+  gunMesh(g, new THREE.CylinderGeometry(0.042, 0.042, 0.024, 14), meleeSteelMat, 0, -0.02, -0.02, Math.PI / 2);
+  const knBlade = new THREE.Shape();
+  knBlade.moveTo(0, 0.034);
+  knBlade.lineTo(0.30, 0.03);
+  knBlade.lineTo(0.42, 0);
+  knBlade.lineTo(0.30, -0.03);
+  knBlade.lineTo(0, -0.034);
+  knBlade.closePath();
+  gunExtrude(g, knBlade, 0.026, meleeSteelMat, 0, -0.02, -0.03, 0.004);
+  gunCylZ(g, 0.005, 0.004, 0.34, meleeGlowMat, 0.015, -0.02, -0.20, 8);
+  gunBall(g, 0.026, meleeGlowMat, 0, -0.02, 0.185, 1, 1, 1, 10);
+})();
+
+// 6 号枪模：裂地战斧（rig 5：长木柄 + 金属斧首 + 发光刃缘）
+(function buildAxeRig() {
+  const g = makeGunRig('gunAxe');
+  gunCapsule(g, 0.034, 0.22, meleeWoodMat, 0, -0.05, 0.02, Math.PI / 2);
+  gunCylZ(g, 0.03, 0.034, 0.72, meleeWoodMat, 0, -0.05, -0.20, 12);
+  gunCapsule(g, 0.036, 0.1, meleeDarkMat, 0, -0.05, 0.20, Math.PI / 2);
+  gunBall(g, 0.034, meleeSteelMat, 0, -0.05, 0.24, 1, 1, 1, 10);
+  const axeHead = new THREE.Shape();
+  axeHead.moveTo(0, 0.07);
+  axeHead.lineTo(0.14, 0.12);
+  axeHead.quadraticCurveTo(0.26, 0.22, 0.34, 0.20);
+  axeHead.quadraticCurveTo(0.42, 0.06, 0.36, -0.02);
+  axeHead.quadraticCurveTo(0.42, -0.14, 0.32, -0.22);
+  axeHead.quadraticCurveTo(0.22, -0.20, 0.12, -0.10);
+  axeHead.lineTo(0, -0.07);
+  axeHead.closePath();
+  gunExtrude(g, axeHead, 0.05, meleeSteelMat, 0, -0.01, -0.47, 0.006);
+  gunCylZ(g, 0.008, 0.008, 0.24, meleeGlowMat, 0, 0.06, -0.70, 8);
+  gunBall(g, 0.03, meleeGlowMat, 0, 0.06, -0.83, 1, 1, 1, 10);
+})();
+
+// 7 号枪模：高压电击棍（rig 6：圆柱棍身 + 发光环 + 顶端电弧）
+(function buildBatonRig() {
+  const g = makeGunRig('gunBaton');
+  gunCapsule(g, 0.036, 0.11, meleeDarkMat, 0, -0.03, 0.16, Math.PI / 2);
+  gunCylZ(g, 0.02, 0.026, 0.44, meleeSteelMat, 0, -0.03, -0.14, 14);
+  for (let i = 0; i < 3; i++) gunRingZ(g, 0.03, 0.008, meleeGlowMat, 0, -0.03, -0.02 - i * 0.13);
+  gunCylZ(g, 0.03, 0.028, 0.06, meleeGlowMat, 0, -0.03, -0.39, 14);
+  gunBall(g, 0.03, meleeGlowMat, 0, -0.03, -0.43, 1, 1, 1, 10);
+  const arc1 = new THREE.TorusGeometry(0.08, 0.008, 6, 16, Math.PI);
+  gunMesh(g, arc1, meleeGlowMat, 0, 0.045, -0.43, 0, 0, 0);
+  const arc2 = new THREE.TorusGeometry(0.08, 0.008, 6, 16, Math.PI);
+  gunMesh(g, arc2, meleeGlowMat, 0, -0.105, -0.43, 0, 0, Math.PI);
+  const arc3 = new THREE.TorusGeometry(0.06, 0.007, 6, 16, Math.PI);
+  gunMesh(g, arc3, meleeGlowMat, 0, -0.03, -0.46, 0, 0, Math.PI / 2);
+})();
+
+// 8 号枪模：投掷物（rig 7：手雷 / 燃烧瓶 / 冰冻手雷 / 飞刀共用，配色在 applyWeaponLook 里按武器切换）
+(function buildThrowRig() {
+  const g = makeGunRig('gunThrow');
+  gunCapsule(g, 0.034, 0.11, meleeDarkMat, 0, -0.11, 0.07, 0.3, 0, 0);
+  gunBall(g, 0.115, throwBodyMat, 0, 0.04, -0.08, 1, 1, 1, 16);
+  gunRingZ(g, 0.1, 0.018, throwGlowMat, 0, 0.04, -0.005, 1, 1);
+  gunRingZ(g, 0.088, 0.012, meleeSteelMat, 0, 0.04, -0.15);
+  gunMesh(g, new THREE.BoxGeometry(0.075, 0.05, 0.075), meleeSteelMat, 0, 0.16, -0.08, 0, Math.PI / 4, 0);
+  gunBall(g, 0.045, throwGlowMat, 0, 0.185, -0.08, 1, 1, 1, 12);
+  gunCylZ(g, 0.012, 0.012, 0.16, meleeDarkMat, 0, 0.04, 0.11, 10);
+})();
+
 const muzzleTip = new THREE.Object3D();
 muzzleTip.position.set(0, 0.015, -0.67);
 gun.add(muzzleTip);
@@ -2385,6 +2532,7 @@ const enemyWingGeo = new THREE.BoxGeometry(0.66, 0.06, 0.26);                   
 const enemyFinGeo = new THREE.ConeGeometry(0.16, 0.5, 4);                       // 四棱尖鳍
 
 const projGeo = new THREE.SphereGeometry(0.15, 12, 12);
+const throwGeo = new THREE.IcosahedronGeometry(0.16, 0);   // 玩家投掷物（手雷 / 燃烧瓶 / 冰冻手雷）
 const projSpitMat = new THREE.MeshBasicMaterial({ color: 0xd06bff });
 const projHeavyMat = new THREE.MeshBasicMaterial({ color: 0xff8a4d });
 const projSpitGlow = new THREE.SpriteMaterial({
@@ -2498,13 +2646,81 @@ const WEAPONS = [
     body: 26, head: 44, pellets: 1, spread: 0, pierce: true,
     recoil: 0.006, kick: 1.2, color: '#39e6ff', accent: '#8ff7ff',
     flash: '#8ff7ff', flashPower: 2.6, flashSize: 0.30, light: '#aef4ff',
-    muzzle: [0, 0.03, -0.29], sfx: 'tesla' }
+    muzzle: [0, 0.03, -0.29], sfx: 'tesla' },
+  // ===== 近战武器（melee）：无弹药、近距离扇形挥砍（kind: 'melee'，默认缺省为 gun） =====
+  { id: 'knife', kind: 'melee', slot: 'melee', name: '战术匕首', en: 'TACTICAL KNIFE', price: 0, rig: 4, scale: [1, 1, 1],
+    desc: '近战默认武器：出手迅捷的扇形挥砍，无需弹药，可劈爆油桶。',
+    magBase: 0, magPerk: 0, fireRate: 0.34, reload: 0.3, range: 2.6, arc: 1.5,
+    body: 60, head: 60, pellets: 1, spread: 0, pierce: false,
+    recoil: 0, kick: 0.7, color: '#d7e3f2', accent: '#39e6ff',
+    flash: '#cfefff', flashPower: 1.6, flashSize: 0.22, light: '#cfe2ff',
+    muzzle: [0, -0.02, -0.40], sfx: 'knife' },
+  { id: 'axe', kind: 'melee', slot: 'melee', name: '裂地战斧', en: 'RUIN AXE', price: 160, rig: 5, scale: [0.92, 0.92, 0.92],
+    desc: '重斧横扫：大范围高伤害挥砍，命中附加流血（10/秒，持续 3 秒）。',
+    magBase: 0, magPerk: 0, fireRate: 0.72, reload: 0.5, range: 3.0, arc: 2.1,
+    body: 150, head: 150, pellets: 1, spread: 0, pierce: false,
+    bleedDps: 10, bleedDur: 3,
+    recoil: 0, kick: 1.6, color: '#ff5b4d', accent: '#ffd75e',
+    flash: '#ffcf7a', flashPower: 2.0, flashSize: 0.3, light: '#ffd0a0',
+    muzzle: [0, 0.02, -0.62], sfx: 'axe' },
+  { id: 'baton', kind: 'melee', slot: 'melee', name: '高压电击棍', en: 'SHOCK BATON', price: 140, rig: 6, scale: [1, 1, 1],
+    desc: '电击近战：挥动迅速并附带高压电弧，命中使敌人减速 55%（1.6 秒）。',
+    magBase: 0, magPerk: 0, fireRate: 0.28, reload: 0.3, range: 2.8, arc: 1.3,
+    body: 46, head: 46, pellets: 1, spread: 0, pierce: false,
+    slowMul: 0.45, slowDur: 1.6,
+    recoil: 0, kick: 0.8, color: '#39e6ff', accent: '#eafcff',
+    flash: '#8ff7ff', flashPower: 1.8, flashSize: 0.24, light: '#aef4ff',
+    muzzle: [0, -0.03, -0.44], sfx: 'baton' },
+  // ===== 投掷武器（throwable）：有限充能、自动回充、命中附带持续效果 =====
+  { id: 'frag', kind: 'throwable', slot: 'throwable', name: '破片手雷', en: 'FRAG GRENADE', price: 0, rig: 7, scale: [1, 1, 1],
+    desc: '投掷手雷：落地范围爆炸并造成流血（8/秒，持续 3 秒）。',
+    magBase: 2, magPerk: 0, fireRate: 0.75, reload: 0.5, recharge: 3.2, throwType: 'frag',
+    dmg: 120, radius: 4.6, minMul: 0.45, bleedDps: 8, bleedDur: 3,
+    body: 120, head: 120, pellets: 1, spread: 0, pierce: false,
+    recoil: 0, kick: 1.2, color: '#ffb347', accent: '#ffe07a',
+    flash: '#ffcf7a', flashPower: 2.0, flashSize: 0.28, light: '#ffd9a0',
+    muzzle: [0, 0.04, -0.16], sfx: 'frag' },
+  { id: 'molotov', kind: 'throwable', slot: 'throwable', name: '燃烧瓶', en: 'MOLOTOV', price: 150, rig: 7, scale: [1, 1, 1],
+    desc: '投掷燃烧瓶：落地形成火海，点燃范围内敌人持续燃烧（12/秒，持续 3 秒）。',
+    magBase: 2, magPerk: 0, fireRate: 0.8, reload: 0.5, recharge: 4.5, throwType: 'molotov',
+    dmg: 25, radius: 3.2, fireDur: 4.5, burnDps: 12, burnDur: 3,
+    body: 25, head: 25, pellets: 1, spread: 0, pierce: false,
+    recoil: 0, kick: 1.2, color: '#ff7a2b', accent: '#ffd23c',
+    flash: '#ff9a3c', flashPower: 2.0, flashSize: 0.28, light: '#ffb27a',
+    muzzle: [0, 0.04, -0.16], sfx: 'molotov' },
+  { id: 'cryo', kind: 'throwable', slot: 'throwable', name: '冰冻手雷', en: 'CRYO GRENADE', price: 180, rig: 7, scale: [1, 1, 1],
+    desc: '投掷冰冻手雷：范围冻结敌人，移动速度降低 88%（3.2 秒）。',
+    magBase: 2, magPerk: 0, fireRate: 0.8, reload: 0.5, recharge: 4.5, throwType: 'cryo',
+    dmg: 45, radius: 4.2, minMul: 0.6, slowMul: 0.12, slowDur: 3.2,
+    body: 45, head: 45, pellets: 1, spread: 0, pierce: false,
+    recoil: 0, kick: 1.2, color: '#8ff7ff', accent: '#eafcff',
+    flash: '#bfefff', flashPower: 2.0, flashSize: 0.28, light: '#cfeaff',
+    muzzle: [0, 0.04, -0.16], sfx: 'cryo' },
+  { id: 'bleedknife', kind: 'throwable', slot: 'throwable', name: '裂伤飞刀', en: 'BLEED KNIVES', price: 160, rig: 7, scale: [0.95, 0.95, 0.95],
+    desc: '一次掷出 3 把飞刀，命中造成流血（14/秒，持续 5 秒）。',
+    magBase: 3, magPerk: 0, fireRate: 0.55, reload: 0.5, recharge: 2.8, throwType: 'knives',
+    dmg: 45, count: 3, spread: 0.14, range: 26, bleedDps: 14, bleedDur: 5,
+    body: 45, head: 45, pellets: 1, spread: 0, pierce: false,
+    recoil: 0, kick: 1.0, color: '#ff5b6e', accent: '#ffb3bf',
+    flash: '#ff8a9a', flashPower: 1.6, flashSize: 0.22, light: '#ffc0c8',
+    muzzle: [0, 0.04, -0.16], sfx: 'knives' }
 ];
+const SLOT_NAMES = ['主武器', '副武器', '近战武器', '投掷武器'];
 function weaponIndex(id) {
   for (let i = 0; i < WEAPONS.length; i++) if (WEAPONS[i].id === id) return i;
   return -1;
 }
 function weaponById(id) { const i = weaponIndex(id); return i >= 0 ? WEAPONS[i] : null; }
+// 武器类型：缺省 kind 为 'gun'；'melee' 近战 / 'throwable' 投掷
+function weaponKind(w) { return (w && w.kind) || 'gun'; }
+// 武器所属槽位：0 主武器 / 1 副武器 / 2 近战 / 3 投掷
+function slotIndexOf(w) {
+  if (!w) return 0;
+  if (w.slot === 'primary') return 0;
+  if (w.slot === 'secondary') return 1;
+  if (w.slot === 'melee') return 2;
+  return 3;
+}
 // ==================== 词缀武器（FEATURES.affixDrops）：带随机词缀的武器掉落 ====================
 // 首领必掉、精英 10% 概率掉落；拾取后直接替换对应槽位并立即手持（旧槽位词缀被覆盖）。
 // effects 字段：fireRate 射击间隔倍率(0.82 = 射速 +22%) / pierceAdd 额外穿透数 / splashDmg 命中溅射伤害(2.2 米) /
@@ -2517,10 +2733,10 @@ const WEAPON_AFFIXES = [
   { id: 'crit',   name: '致命', en: 'CRIT',   color: '#ffd75e', desc: '暴击率 +12%', effects: { critChance: 0.12 } },
   { id: 'gold',   name: '聚财', en: 'GREED',  color: '#ffe07a', desc: '金币获取 +25%', effects: { goldGain: 1.25 } }
 ];
-const AFFIX_WEAPON_POOL = ['kirin', 'thunder', 'rail', 'deagle', 'tesla'];   // 可掉落词缀武器的池子（不含初始 AK47 / M9）
+const AFFIX_WEAPON_POOL = ['kirin', 'thunder', 'rail', 'deagle', 'tesla', 'axe', 'baton', 'molotov', 'cryo', 'bleedknife'];   // 可掉落词缀武器的池子（不含初始 AK47 / M9 / 匕首 / 手雷）
 const AFFIX_DROP_ELITE_CHANCE = 0.10;   // 精英怪掉落词缀武器的概率（首领必掉）
 const AFFIX_SPLASH_R = 2.2;             // 「爆裂」词缀溅射半径（米）
-let slotAffix = [null, null];           // 主 / 副武器槽当前武器附带的词缀实例 { id, effects }
+let slotAffix = [null, null, null, null];   // 主 / 副 / 近战 / 投掷 武器槽当前武器附带的词缀实例 { id, effects }
 function weaponAffixById(id) {
   for (let i = 0; i < WEAPON_AFFIXES.length; i++) if (WEAPON_AFFIXES[i].id === id) return WEAPON_AFFIXES[i];
   return null;
@@ -2530,7 +2746,7 @@ function affixRateMul() { const af = curAffix(); return af && af.effects.fireRat
 // 武器显示名：只有当前装备在该槽位的武器才附加词缀名（如「火麒麟·连发」）
 function weaponDisplayName(w) {
   if (!w) return '';
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   const af = slotAffix[slot];
   if (af && slotWeapon[slot] === w.id && featOn('affixDrops')) {
     const def = weaponAffixById(af.id);
@@ -2541,11 +2757,14 @@ function weaponDisplayName(w) {
 function randomAffixId() {
   return WEAPON_AFFIXES[Math.floor(Math.random() * WEAPON_AFFIXES.length)].id;
 }
-let slotWeapon = ['ak47', 'm9'];     // 主武器 / 副武器槽当前装备的武器 id
-let activeSlot = 0;                  // 当前手持槽位：0 主武器 / 1 副武器
+let slotWeapon = ['ak47', 'm9', 'knife', 'frag'];   // 主武器 / 副武器 / 近战 / 投掷 槽当前装备的武器 id
+let activeSlot = 0;                  // 当前手持槽位：0 主武器 / 1 副武器 / 2 近战 / 3 投掷
 let curWeapon = weaponIndex('ak47'); // 当前手持武器下标（WEAPONS 下标）
-let weaponAmmo = [];                 // 每把武器弹夹里剩余子弹（切枪时各自保留，不共用）
-WEAPONS.forEach(function (w) { weaponAmmo.push(w.magBase); });
+let weaponAmmo = [];                 // 每把武器弹夹里剩余子弹 / 投掷物剩余充能（近战恒为 Infinity；切枪时各自保留）
+WEAPONS.forEach(function (w) { weaponAmmo.push(w.kind === 'melee' ? Infinity : w.magBase); });
+let throwRecharge = [];              // 投掷武器回充计时（秒，按 WEAPONS 下标；满充能时为 0）
+WEAPONS.forEach(function () { throwRecharge.push(0); });
+let swingT = 0;                      // 近战挥砍动画计时（0~1，1 = 刚出手）
 let switchT = 0;                     // 切枪抬枪动画/延迟计时（>0 时不能开火）
 
 let health = 100;
@@ -2591,6 +2810,8 @@ let enemyMeshes = [];
 let spawnQueue = [];
 let spawnTimer = 0;
 let projectiles = [];
+let throwObjs = [];      // 玩家投掷中的手雷 / 燃烧瓶 / 冰冻手雷（抛物线飞行）
+let fireZones = [];      // 燃烧瓶留下的火海区域
 let pickups = [];
 let transients = [];
 
@@ -3053,7 +3274,7 @@ function nanoRegen() {
 // 击杀敌人掉落金币（怪物越强掉得越多），在暂停菜单的「武器商店」消费：
 //   武器：买下即替换对应槽位（主武器 / 副武器）并自动装备；已拥有的武器可随时免费换回
 //   技能与强化不再出售，改为「随机奖励卡」（见上方 REWARD_CARDS：白 / 金 / 彩三档，过关 / 击败首领 / 超载升级三选一）
-let ownedWeapons = { ak47: true, m9: true };
+let ownedWeapons = { ak47: true, m9: true, knife: true, frag: true };
 let ownedAffixWeapons = {};   // 已拾取的词缀武器库：baseId -> [affixId, ...]；被替换后仍保留在商城，可随时切回
 let pendingWeaponPick = null; // 正在等待「替换 / 保留」选择的词缀武器 { baseId, affixId }
 let pendingWeaponPickQueue = [];   // 同时拾取多把词缀武器时的等待队列
@@ -3088,7 +3309,6 @@ let pendingLevelUps = 0;   // 待选择强化的次数（一次多杀可能同�
 let perkMode = 'sector';   // 强化界面模式：'sector' = 过关三选一 / 'levelup' = 局内升级三选一
 let endless = false;       // 本局是否为无尽模式
 let endlessChosen = false; // 开始界面选择的模式是否为无尽
-let touchAutoFire = false; // 触屏自动开火开关
 let autoAttackOn = false;  // 自动攻击开关（暂停菜单）：自动锁敌转向并开火，偏好写入 localStorage
 let autoAttackFiring = false; // 本帧自动攻击是否已对准目标可开火（updatePlayer 计算 → updateWeapon 读取）
 let barrels = [];          // 当前关卡爆炸桶列表 { group, mesh, x, z, alive }
@@ -3112,8 +3332,6 @@ let layoutEdit = false;    // 是否处于触屏按键布局编辑模式
 const raycaster = new THREE.Raycaster();
 const losRay = new THREE.Raycaster();
 const tmpAim = new THREE.Vector3();
-const autoHitDir = new THREE.Vector3();
-const autoTmp = new THREE.Vector3();
 const autoAtkPos = new THREE.Vector3();
 const autoAtkTgt = new THREE.Vector3();
 const autoAtkCand = [];
@@ -3128,9 +3346,22 @@ function circleBlocked(x, z, r) {
   return false;
 }
 
-function collideCircle(pos, r) {
+// 脚下箱顶高度：返回 (x,z) 处可站立的最高箱顶（含 PLATFORM_EDGE 边缘容错），空地为 0
+function platformHeightAt(x, z) {
+  let top = 0;
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
+    if (c.h > top && x > c.minX - PLATFORM_EDGE && x < c.maxX + PLATFORM_EDGE &&
+        z > c.minZ - PLATFORM_EDGE && z < c.maxZ + PLATFORM_EDGE) top = c.h;
+  }
+  return top;
+}
+
+// feetY 传入时（玩家）：脚底已到达/高于箱顶就不再被该箱子水平阻挡，可以跳上并站在箱顶；敌人不传，照常被箱子挡住
+function collideCircle(pos, r, feetY) {
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (feetY !== undefined && feetY >= c.h - 0.04) continue;
     const cx = clamp(pos.x, c.minX, c.maxX);
     const cz = clamp(pos.z, c.minZ, c.maxZ);
     const dx = pos.x - cx;
@@ -4739,13 +4970,13 @@ function showWeaponPickScreen(baseId, affixId) {
   const af = weaponAffixById(affixId);
   if (!w || !af) return;
   pendingWeaponPick = { baseId: baseId, affixId: affixId };
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   const curW = weaponById(slotWeapon[slot]);
   setText(weaponPickTitle, '拾取到 ' + w.name + '·' + af.name);
   if (weaponPickDesc) {
     weaponPickDesc.innerHTML =
       '<span style="color:' + af.color + '">' + af.desc + '</span><br>' +
-      '「替换」：立即换装到' + (slot === 0 ? '主武器' : '副武器') + '槽位（当前：' + (curW ? weaponDisplayName(curW) : '—') + '）<br>' +
+      '「替换」：立即换装到' + SLOT_NAMES[slot] + '槽位（当前：' + (curW ? weaponDisplayName(curW) : '—') + '）<br>' +
       '「保留」：存入武器商城，显示已拥有，之后可随时切换装备';
   }
   if (weaponPickScreen) weaponPickScreen.classList.remove('hidden');
@@ -4781,7 +5012,7 @@ function applyAffixedWeapon(baseId, affixId) {
   const idx = weaponIndex(baseId);
   const af = weaponAffixById(affixId);
   if (!w || idx < 0 || !af) return;
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   // 被替换下来的词缀武器先记入词缀库，保证已拾取的词缀武器不会丢失（可在商店随时切回）
   const prevId = slotWeapon[slot];
   const prevAf = slotAffix[slot];
@@ -5599,6 +5830,9 @@ function damagePlayer(d) {
 function shoot() {
   if (state !== 'playing' || reloading || switchT > 0) return;
   const w = curW();
+  // 近战 / 投掷武器走各自分支（不消耗枪械弹匣、不计入命中率统计）
+  if (weaponKind(w) === 'melee') { meleeAttack(w); return; }
+  if (weaponKind(w) === 'throwable') { throwWeapon(w); return; }
   const RS = rewardStats;
   fifthShotCount++;
   primaryShotCount++;
@@ -5813,18 +6047,371 @@ function fireInterval() {
   return curW().fireRate * m * modMul('fireRate') * affixRateMul() * (streakBoostT > 0 ? STREAK_BOOST_RATE : 1) * (powerBuffT > 0 ? PICKUP_POWER_RATE : 1);
 }
 
+// 近战 / 投掷武器通用伤害倍率：玩家伤害 × 槽位专精（仅主 / 副武器）× 关卡词缀 dmgMul × 超载核心
+function wDmgMul(slot) {
+  const S = rewardStats;
+  let m = playerMods.dmg;
+  if (S) {
+    if (slot === 0) m *= S.primaryDmg;
+    else if (slot === 1) m *= S.secondaryDmg;
+  }
+  return m * modMul('dmgMul') * (powerBuffT > 0 ? PICKUP_POWER_DMG : 1);
+}
+
+// ==================== 持续伤害 / 控制状态（近战流血、燃烧瓶火海、冰冻手雷 / 电击棍减速） ====================
+// 流血 / 燃烧：每 0.5 秒结算一次伤害（updateEnemies 中统一结算）；重复施加时取更高 DPS 并刷新持续时间
+function applyBleed(e, dps, dur) {
+  if (!e || !e.alive || !(dps > 0) || !(dur > 0)) return;
+  if (!(e.bleedT > 0)) { e.bleedTick = 0.5; e.bleedDps = dps; }
+  else if (dps > (e.bleedDps || 0)) e.bleedDps = dps;
+  e.bleedT = Math.max(e.bleedT || 0, dur);
+}
+function applyBurn(e, dps, dur) {
+  if (!e || !e.alive || !(dps > 0) || !(dur > 0)) return;
+  if (!(e.burnT > 0)) { e.burnTick = 0.5; e.burnDps = dps; }
+  else if (dps > (e.burnDps || 0)) e.burnDps = dps;
+  e.burnT = Math.max(e.burnT || 0, dur);
+}
+function applySlow(e, mul, dur) {
+  if (!e || !e.alive || !(dur > 0)) return;
+  if (!(e.slowT > 0)) e.slowMul = 1;   // 之前的减速已过期：清空残留倍率
+  e.slowMul = Math.min(e.slowMul === undefined ? 1 : e.slowMul, mul);
+  e.slowT = Math.max(e.slowT || 0, dur);
+}
+
+// ==================== 近战攻击（kind: 'melee'）：前方扇形范围判定，无弹药消耗 ====================
+function meleeAttack(w) {
+  const S = rewardStats;
+  const afNow = featOn('affixDrops') ? curAffix() : null;
+  muzzleT = 0.06;
+  muzzleSprite.visible = true;
+  muzzleSprite.material.rotation = Math.random() * Math.PI;
+  muzzleSprite.material.color.set(w.flash || w.color);
+  muzzleLight.color.set(w.flash || w.color);
+  muzzleLight.intensity = w.flashPower || 1.6;
+  gunRecoil = Math.min(gunRecoil + w.kick, 2.6);
+  swingT = 1;
+  sfx.shoot(w.sfx || w.id);
+  camera.updateMatrixWorld();
+  const camPos = camera.getWorldPosition(new THREE.Vector3());
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  const cosHalf = Math.cos(w.arc * 0.5);
+  // 挥砍落点处的闪光提示
+  const swingPos = new THREE.Vector3(camPos.x + fx * 1.5, camPos.y - 0.35, camPos.z + fz * 1.5);
+  spawnFlash(swingPos, w.accent || w.color, w.id === 'axe' ? 2.6 : 1.8);
+  const list = enemies.slice();
+  let hitAny = false;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!e.alive) continue;
+    const gp = e.group.position;
+    const dx = gp.x - camPos.x;
+    const dz = gp.z - camPos.z;
+    const hd = Math.hypot(dx, dz);
+    if (hd > w.range + e.radius || Math.abs(gp.y - camPos.y) > 2.6) continue;
+    if (hd > 0.2 && (dx * fx + dz * fz) / hd < cosHalf) continue;
+    hitAny = true;
+    let dmg = w.body * wDmgMul(2);
+    if (S) {
+      if (e.slowT > 0) dmg *= S.slowedDmgMul;
+      if (e.elite || e.type === 'boss') dmg *= S.eliteBossDmg;
+    }
+    let crit = false;
+    if (S) {
+      const critCh = S.critChance + modAdd('critChance') + (afNow && afNow.effects.critChance ? afNow.effects.critChance : 0);
+      if (critCh > 0 && Math.random() < critCh) { dmg *= S.critMul * S.critDmgMul; crit = true; }
+    }
+    dmg = Math.max(1, Math.round(dmg));
+    const hp = new THREE.Vector3(gp.x, gp.y + 0.45, gp.z);
+    const killed = e.takeDamage(dmg, false);
+    spawnSparks(hp, w.accent || w.color, w.id === 'axe' ? 12 : 7, 4.2);
+    if (crit) spawnSparks(hp, 0xff8a5c, 6, 4);
+    dmgPop(hp, dmg, false, crit ? 'crit' : null);
+    if (!killed) {
+      hitmarker('hit');
+      sfx.hit(false);
+      crossFlash();
+    }
+    if (w.bleedDps > 0) applyBleed(e, w.bleedDps, w.bleedDur);
+    if (w.slowMul !== undefined) applySlow(e, w.slowMul, w.slowDur);
+    if (w.id === 'baton') {
+      spawnTracer(new THREE.Vector3(camPos.x + fx * 0.4, camPos.y - 0.25, camPos.z + fz * 0.4), hp, '#8ff7ff');
+      sfx.zap();
+    }
+    if (w.id === 'baton' || w.id === 'axe') triggerArc(e, hp);
+    if (afNow && afNow.effects.splashDmg > 0) {
+      rewardSplash(hp, AFFIX_SPLASH_R, afNow.effects.splashDmg, e, 0);
+      spawnFlash(hp, 0xffb347, 2.4);
+    }
+  }
+  // 近战可劈爆油桶
+  for (let i = 0; i < barrels.length; i++) {
+    const b = barrels[i];
+    if (!b.alive) continue;
+    const dx = b.x - camPos.x;
+    const dz = b.z - camPos.z;
+    const hd = Math.hypot(dx, dz);
+    if (hd > w.range + 0.5) continue;
+    if (hd > 0.2 && (dx * fx + dz * fz) / hd < cosHalf) continue;
+    explodeBarrel(b);
+    hitAny = true;
+  }
+  if (hitAny) shake = Math.min(1, shake + 0.08);
+  updateAmmoHUD();
+}
+
+// ==================== 投掷武器（kind: 'throwable'）：有限充能、自动回充 ====================
+// 投掷落点范围伤害：距离中心越远伤害越低（最低 minMul），statusFn 对每个存活的命中目标附加状态
+function throwSplash(pos, radius, dmg, minMul, statusFn) {
+  const S = rewardStats;
+  const list = enemies.slice();
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!e.alive) continue;
+    const d = Math.hypot(e.group.position.x - pos.x, e.group.position.z - pos.z);
+    if (d > radius + e.radius * 0.5) continue;
+    const fall = d <= radius * 0.35 ? 1 : clamp(1 - (d - radius * 0.35) / (radius * 0.65) * (1 - minMul), minMul, 1);
+    let amt = dmg * fall * wDmgMul(3);
+    if (S) {
+      if (e.slowT > 0) amt *= S.slowedDmgMul;
+      if (e.elite || e.type === 'boss') amt *= S.eliteBossDmg;
+    }
+    amt = Math.max(1, Math.round(amt));
+    const op = new THREE.Vector3(e.group.position.x, e.group.position.y + 0.55, e.group.position.z);
+    e.takeDamage(amt, false);
+    dmgPop(op, amt, false);
+    spawnSparks(op, 0xffb020, 5, 3.5);
+    if (e.alive && statusFn) statusFn(e);
+  }
+}
+function throwWeapon(w) {
+  if (!(ammo > 0)) { startReload(); return; }
+  ammo--;
+  weaponAmmo[curWeapon] = ammo;
+  throwRecharge[curWeapon] = 0;   // 消耗一个充能后重新开始计时回充
+  muzzleT = 0.06;
+  muzzleSprite.visible = true;
+  muzzleSprite.material.rotation = Math.random() * Math.PI;
+  muzzleSprite.material.color.set(w.flash || w.color);
+  muzzleLight.color.set(w.flash || w.color);
+  muzzleLight.intensity = w.flashPower || 1.8;
+  gunRecoil = Math.min(gunRecoil + w.kick, 2.6);
+  recoilPitch += 0.006;
+  shake = Math.min(1, shake + 0.08);
+  sfx.shoot(w.sfx || w.id);
+  camera.updateMatrixWorld();
+  const camPos = camera.getWorldPosition(new THREE.Vector3());
+  const dir = camera.getWorldDirection(new THREE.Vector3());
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const muzzleWorld = muzzleTip.getWorldPosition(new THREE.Vector3());
+  if (w.throwType === 'knives') {
+    // 裂伤飞刀：即时三连射线（扇形散射），命中附加流血 / 可割爆油桶
+    const S = rewardStats;
+    const afNow = featOn('affixDrops') ? curAffix() : null;
+    const targets = enemyMeshes.concat(obstacleMeshes, barrelMeshes);
+    raycaster.far = 150;
+    for (let k = 0; k < (w.count || 1); k++) {
+      const off = (k - ((w.count || 1) - 1) / 2) * (w.spread || 0.14) * 2;
+      const kd = dir.clone().addScaledVector(right, off + rand(-0.015, 0.015)).addScaledVector(up, rand(-0.015, 0.015)).normalize();
+      raycaster.set(camPos, kd);
+      const hits = raycaster.intersectObjects(targets, false);
+      let end = raycaster.ray.at(w.range || 26, new THREE.Vector3());
+      if (hits.length > 0) {
+        const h = hits[0];
+        end = h.point;
+        const barrel = h.object.userData.barrel;
+        const enemy = h.object.userData.enemy;
+        if (barrel && barrel.alive) {
+          explodeBarrel(barrel);
+        } else if (enemy && enemy.alive) {
+          let dmg = w.body * wDmgMul(3);
+          if (S) {
+            if (enemy.slowT > 0) dmg *= S.slowedDmgMul;
+            if (enemy.elite || enemy.type === 'boss') dmg *= S.eliteBossDmg;
+          }
+          dmg = Math.max(1, Math.round(dmg));
+          const hp = new THREE.Vector3(enemy.group.position.x, enemy.group.position.y + 0.45, enemy.group.position.z);
+          const killed = enemy.takeDamage(dmg, false);
+          dmgPop(hp, dmg, false);
+          spawnSparks(h.point, w.accent || w.color, 5, 3.5);
+          if (!killed) { hitmarker('hit'); sfx.hit(false); crossFlash(); }
+          if (w.bleedDps > 0) applyBleed(enemy, w.bleedDps, w.bleedDur);
+          if (afNow && afNow.effects.splashDmg > 0) {
+            rewardSplash(hp, AFFIX_SPLASH_R, afNow.effects.splashDmg, enemy, 0);
+          }
+          triggerArc(enemy, hp);
+        }
+      }
+      spawnTracer(muzzleWorld, end, w.color || '#ff5b6e');
+    }
+    updateAmmoHUD();
+    return;
+  }
+  // 手雷 / 燃烧瓶 / 冰冻手雷：抛物线投掷物，落地后引爆
+  const start = camPos.clone().addScaledVector(dir, 0.45).addScaledVector(right, 0.14).addScaledVector(up, -0.16);
+  // 落点：优先命中掩体 / 油桶，否则落在准星延长线与地面交点附近（距离限制 3~22 米）
+  const targets = obstacleMeshes.concat(barrelMeshes);
+  raycaster.far = 150;
+  raycaster.set(camPos, dir);
+  const hits = raycaster.intersectObjects(targets, false);
+  let land;
+  if (hits.length > 0) {
+    land = hits[0].point.clone();
+  } else {
+    let t;
+    if (dir.y < -0.03) {
+      t = clamp(-camPos.y / dir.y, 3, 22);
+    } else {
+      const fl = Math.hypot(dir.x, dir.z) || 0.001;
+      t = clamp(clamp(16 * (1 - Math.max(0, dir.y)), 6, 18) / fl, 6, 22);
+    }
+    land = camPos.clone().addScaledVector(dir, t);
+    land.y = 0.2;
+  }
+  land.x = clamp(land.x, -ARENA + 1, ARENA - 1);
+  land.z = clamp(land.z, -ARENA + 1, ARENA - 1);
+  land.y = Math.max(0.2, land.y, platformHeightAt(land.x, land.z));
+  const dist = start.distanceTo(land);
+  const dur = clamp(0.28 + dist * 0.035, 0.32, 1.1);
+  const arcH = clamp(1.2 + dist * 0.16, 1.5, 4.2);
+  const mesh = new THREE.Mesh(throwGeo, new THREE.MeshBasicMaterial({ color: w.color }));
+  mesh.position.copy(start);
+  scene.add(mesh);
+  throwObjs.push({ mesh: mesh, w: w, start: start.clone(), land: land.clone(), t: 0, dur: dur, arc: arcH, spin: rand(-7, 7) });
+  updateAmmoHUD();
+}
+// 投掷物落地结算：破片手雷（爆炸 + 流血 + 连锁引爆油桶）/ 燃烧瓶（火海 + 点燃）/ 冰冻手雷（范围减速）
+function landThrow(w, land) {
+  const pos = new THREE.Vector3(land.x, Math.max(0.2, land.y), land.z);
+  const gy = Math.max(0.05, platformHeightAt(pos.x, pos.z));
+  if (w.throwType === 'molotov') {
+    const geo = new THREE.CircleGeometry(w.radius, 36);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xff7a2b, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos.x, gy + 0.04, pos.z);
+    scene.add(mesh);
+    fireZones.push({ mesh: mesh, x: pos.x, z: pos.z, r: w.radius, dps: w.burnDps || 12, burnDur: w.burnDur || 3, dur: w.fireDur || 4.5, t: 0, tick: 0 });
+    spawnFlash(pos, 0xff9a3c, 5);
+    spawnRing(pos, 0xff7a2b);
+    spawnSparks(pos, 0xffb347, 14, 5);
+    shake = Math.min(1, shake + 0.2);
+    sfx.explode();
+    sfx.noise(0.4, 'lowpass', 1200, 120, 0.35);
+    const bd = w.burnDps, bt = w.burnDur;
+    throwSplash(pos, w.radius * 0.55, w.dmg, 1, function (e) { applyBurn(e, bd, bt); });
+    return;
+  }
+  if (w.throwType === 'cryo') {
+    spawnFlash(pos, 0x8ff7ff, 6.5);
+    spawnRing(pos, 0x8ff7ff);
+    spawnSparks(pos, 0xbfefff, 20, 6);
+    shake = Math.min(1, shake + 0.3);
+    sfx.zap();
+    sfx.noise(0.35, 'bandpass', 2400, 400, 0.3);
+    const sm = w.slowMul, sd = w.slowDur;
+    throwSplash(pos, w.radius, w.dmg, w.minMul || 0.6, function (e) { applySlow(e, sm, sd); });
+    return;
+  }
+  // 破片手雷：范围爆炸 + 流血
+  spawnFlash(pos, 0xffb347, 7);
+  spawnFlash(pos, 0xffd75e, 4.5);
+  spawnRing(pos, 0xff8a3c);
+  spawnSparks(pos, 0xffb020, 26, 8);
+  shake = Math.min(1, shake + 0.5);
+  sfx.explode();
+  const lb = w.bleedDps, ld = w.bleedDur;
+  throwSplash(pos, w.radius, w.dmg, w.minMul || 0.45, function (e) { applyBleed(e, lb, ld); });
+  // 连锁引爆附近油桶
+  for (let i = 0; i < barrels.length; i++) {
+    const b = barrels[i];
+    if (!b.alive) continue;
+    if (Math.hypot(b.x - pos.x, b.z - pos.z) < w.radius) {
+      setTimeout(function () { if (state === 'playing') explodeBarrel(b); }, 100 + i * 35);
+    }
+  }
+}
+// 每帧更新：投掷物抛物线飞行 → 落地结算；燃烧瓶火海持续时间与周期点燃
+function updateThrows(dt) {
+  for (let i = throwObjs.length - 1; i >= 0; i--) {
+    const o = throwObjs[i];
+    o.t += dt;
+    const k = clamp(o.t / o.dur, 0, 1);
+    const p = o.mesh.position;
+    p.x = o.start.x + (o.land.x - o.start.x) * k;
+    p.z = o.start.z + (o.land.z - o.start.z) * k;
+    p.y = o.start.y + (o.land.y - o.start.y) * k + Math.sin(k * Math.PI) * o.arc;
+    o.mesh.rotation.x += o.spin * dt;
+    o.mesh.rotation.y += o.spin * 0.7 * dt;
+    if (k >= 1) {
+      scene.remove(o.mesh);
+      if (o.mesh.material && o.mesh.material.dispose) o.mesh.material.dispose();
+      throwObjs.splice(i, 1);
+      landThrow(o.w, o.land);
+    }
+  }
+  for (let i = fireZones.length - 1; i >= 0; i--) {
+    const fz = fireZones[i];
+    fz.t += dt;
+    fz.tick -= dt;
+    const fade = clamp((fz.dur - fz.t) / 0.6, 0, 1);
+    fz.mesh.material.opacity = (0.34 + 0.08 * Math.sin(fz.t * 14)) * fade;
+    fz.mesh.rotation.z += dt * 0.8;
+    if (fz.tick <= 0) {
+      fz.tick = 0.35;
+      const list = enemies.slice();
+      for (let j = 0; j < list.length; j++) {
+        const e = list[j];
+        if (!e.alive) continue;
+        if (Math.hypot(e.group.position.x - fz.x, e.group.position.z - fz.z) < fz.r + e.radius * 0.5) {
+          applyBurn(e, fz.dps, fz.burnDur);
+        }
+      }
+      spawnSparks(new THREE.Vector3(fz.x + rand(-fz.r * 0.6, fz.r * 0.6), 0.3, fz.z + rand(-fz.r * 0.6, fz.r * 0.6)), 0xff9a3c, 2, 2.6);
+    }
+    if (fz.t >= fz.dur) {
+      scene.remove(fz.mesh);
+      fz.mesh.geometry.dispose();
+      fz.mesh.material.dispose();
+      fireZones.splice(i, 1);
+    }
+  }
+}
+function clearThrows() {
+  for (let i = 0; i < throwObjs.length; i++) {
+    scene.remove(throwObjs[i].mesh);
+    if (throwObjs[i].mesh.material && throwObjs[i].mesh.material.dispose) throwObjs[i].mesh.material.dispose();
+  }
+  throwObjs = [];
+  for (let i = 0; i < fireZones.length; i++) {
+    scene.remove(fireZones[i].mesh);
+    fireZones[i].mesh.geometry.dispose();
+    fireZones[i].mesh.material.dispose();
+  }
+  fireZones = [];
+}
+
 // ==================== 武器切换逻辑（FEATURES.weapons） ====================
 function curW() { return WEAPONS[curWeapon]; }
-// 某把武器的弹夹上限 = 基础容量 × 卡牌「扩容弹匣」倍率（见 recomputeRewardStats）
+// 某把武器的弹夹上限 = 基础容量 × 卡牌「扩容弹匣」倍率（见 recomputeRewardStats）；近战恒为 Infinity，投掷为充能上限（至少 1）
 function weaponMax(i) {
   const w = WEAPONS[i];
+  if (weaponKind(w) === 'melee') return Infinity;
   const mul = rewardStats ? rewardStats.magMul : 1;
   // 关卡词缀 / 黑市契约 magMul（如军火契约 +25%）
-  return Math.round(w.magBase * mul * modMul('magMul'));
+  const v = Math.round(w.magBase * mul * modMul('magMul'));
+  return weaponKind(w) === 'throwable' ? Math.max(1, v) : v;
 }
-// 把所有武器弹夹补满，并同步当前武器的 ammo / maxAmmo（开局、过关、强化后调用）
+// 把所有武器弹夹补满（投掷物充能补满并重置回充计时），并同步当前武器的 ammo / maxAmmo（开局、过关、强化后调用）
 function refillWeapons() {
-  for (let i = 0; i < WEAPONS.length; i++) weaponAmmo[i] = weaponMax(i);
+  for (let i = 0; i < WEAPONS.length; i++) {
+    weaponAmmo[i] = weaponMax(i);
+    if (weaponKind(WEAPONS[i]) === 'throwable') throwRecharge[i] = 0;
+  }
   maxAmmo = weaponMax(curWeapon);
   ammo = weaponAmmo[curWeapon];
 }
@@ -5863,6 +6450,18 @@ function applyWeaponLook() {
     gunBodyMat.emissiveIntensity = id === 'deagle' ? 0.45 : 0;
     gunDarkMat.color.set(id === 'deagle' ? 0x3a2c12 : id === 'tesla' ? 0x0b1a2e : 0x0e131c);
     gunNeonMat.color.set(w.color);
+  } else if (rig === 4) {
+    meleeGlowMat.color.set(w.accent || w.color);
+    meleeSteelMat.color.set(0xc8d4e2);
+  } else if (rig === 5) {
+    meleeGlowMat.color.set(w.accent || w.color);
+    meleeSteelMat.color.set(0xb9c6d6);
+  } else if (rig === 6) {
+    meleeGlowMat.color.set(w.accent || w.color);
+    meleeSteelMat.color.set(0x9fb4c8);
+  } else if (rig === 7) {
+    throwBodyMat.color.set(w.color);
+    throwGlowMat.color.set(w.accent || w.color);
   }
   for (let i = 0; i < gunRigs.length; i++) gunRigs[i].visible = (i === rig);
   const sc = w.scale || [1, 1, 1];
@@ -5873,7 +6472,7 @@ function applyWeaponLook() {
   muzzleLight.position.copy(muzzleTip.position);
   gunFill.color.set(w.light);
 }
-// 刷新右下角武器切换栏（主武器 / 副武器 两个槽位：高亮当前手持槽、显示武器名与主题色）
+// 刷新右下角武器切换栏（主武器 / 副武器 / 近战 / 投掷 四个槽位：高亮当前手持槽、显示武器名与主题色）
 function updateWeaponBar() {
   if (!FEATURES.weapons) {
     weaponBarEl.classList.add('hidden');
@@ -5890,15 +6489,15 @@ function updateWeaponBar() {
       if (nm) setText(nm, weaponDisplayName(w));
     }
   }
-  // 同步触屏换枪按钮上的当前槽位编号徽标（1 主武器 / 2 副武器）
+  // 同步触屏换枪按钮上的当前槽位编号徽标（1 主武器 / 2 副武器 / 3 近战 / 4 投掷）
   const tn = document.getElementById('touch-weapon-num');
   if (tn) tn.textContent = String(activeSlot + 1);
 }
-// 切换到第 slot 个槽位（0 主武器 / 1 副武器）：各自弹药独立保存、切枪打断换弹
+// 切换到第 slot 个槽位（0 主武器 / 1 副武器 / 2 近战 / 3 投掷）：各自弹药独立保存、切枪打断换弹
 // （不校验 state，供商店暂停期间购买/更换武器后直接切换手持）
 function equipSlot(slot) {
   if (!FEATURES.weapons) return;
-  slot = slot === 1 ? 1 : 0;
+  if (slot !== 1 && slot !== 2 && slot !== 3) slot = 0;
   const idx = weaponIndex(slotWeapon[slot]);
   if (idx < 0) return;
   if (idx === curWeapon && activeSlot === slot) return;
@@ -5921,14 +6520,26 @@ function switchWeapon(i) {
   if (!FEATURES.weapons || state !== 'playing') return;
   equipSlot(i);
 }
-// 循环切枪：在主武器 / 副武器之间来回切换（Q 键、滚轮、触屏换枪按钮用）
+// 循环切枪：在主武器 → 副武器 → 近战 → 投掷之间循环切换（Q 键、滚轮、触屏换枪按钮用）
 function cycleWeapon(dir) {
   if (!FEATURES.weapons || state !== 'playing') return;
-  equipSlot(activeSlot === 0 ? 1 : 0);
+  const step = dir < 0 ? -1 : 1;
+  equipSlot((activeSlot + step + 4) % 4);
 }
 
 function startReload() {
-  if (state !== 'playing' || reloading || ammo >= maxAmmo) return;
+  if (state !== 'playing' || reloading) return;
+  const w = curW();
+  if (weaponKind(w) === 'melee') return;   // 近战武器无需换弹
+  if (weaponKind(w) === 'throwable') {
+    // 投掷武器靠自动回充，不换弹；空充能时只播空仓提示并加短延迟防连点
+    if (ammo < maxAmmo) {
+      sfx.empty();
+      fireTimer = Math.max(fireTimer, 0.35);
+    }
+    return;
+  }
+  if (ammo >= maxAmmo) return;
   reloading = true;
   reloadT = 0;
   sfx.reload();
@@ -5937,9 +6548,24 @@ function startReload() {
 
 function updateWeapon(dt) {
   fireTimer -= dt;
-  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）或开启自动开火后准星内有敌人
-  const autoFireOn = FEATURES.autoFire && touchEnabled && touchAutoFire && autoFireTarget();
-  const trigger = autoAttackFiring || (touchEnabled ? (touchFire || autoFireOn) : (mouseDown && document.pointerLockElement === canvas));
+  // 投掷武器充能回充：每把投掷武器在后台按各自 recharge 时间自动恢复充能（满充能时计时归零）
+  for (let i = 0; i < WEAPONS.length; i++) {
+    const ww = WEAPONS[i];
+    if (weaponKind(ww) !== 'throwable') continue;
+    const mx = weaponMax(i);
+    if (weaponAmmo[i] < mx) {
+      throwRecharge[i] = (throwRecharge[i] || 0) + dt;
+      if (throwRecharge[i] >= ww.recharge) {
+        throwRecharge[i] = 0;
+        weaponAmmo[i] = Math.min(mx, (weaponAmmo[i] || 0) + 1);
+        if (i === curWeapon) ammo = weaponAmmo[i];
+      }
+    } else {
+      throwRecharge[i] = 0;
+    }
+  }
+  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）；自动攻击（暂停菜单）开启时自动开火
+  const trigger = autoAttackFiring || (touchEnabled ? touchFire : (mouseDown && document.pointerLockElement === canvas));
   if (state === 'playing' && trigger && !reloading) {
     if (fireTimer <= 0 && switchT <= 0) {
       if (ammo > 0) {
@@ -5962,6 +6588,9 @@ function updateWeapon(dt) {
     }
   }
   if (switchT > 0) switchT = Math.max(0, switchT - dt);
+  if (swingT > 0) swingT = Math.max(0, swingT - dt * 5.5);
+  // 投掷武器持有期间每帧刷新右下角充能倒计时
+  if (weaponKind(curW()) === 'throwable') updateAmmoHUD();
   if (muzzleT > 0) {
     muzzleT -= dt;
     if (muzzleT <= 0) {
@@ -5978,15 +6607,17 @@ function updateWeapon(dt) {
   const reloadProg = reloading ? Math.sin(clamp(reloadT / reloadDuration(), 0, 1) * Math.PI) : 0;
   // 切枪动画：切枪瞬间枪身先沉下去再抬起来（与换弹动画叠加，取较大幅度）
   const switchProg = switchT > 0 ? Math.sin(clamp(1 - switchT / 0.28, 0, 1) * Math.PI) : 0;
+  // 近战挥砍动画：出手瞬间向前上方劈出、再收回（swingT 1 → 0）
+  const meleeSwing = swingT > 0 && weaponKind(curW()) === 'melee' ? Math.sin(clamp(1 - swingT, 0, 1) * Math.PI) : 0;
   gun.position.set(
-    gunBase.x + swayTX + bobX,
-    gunBase.y + swayTY + bobY + idle - Math.max(reloadProg * 0.2, switchProg * 0.16),
-    gunBase.z + gunRecoil * 0.045
+    gunBase.x + swayTX + bobX - meleeSwing * 0.2,
+    gunBase.y + swayTY + bobY + idle - Math.max(reloadProg * 0.2, switchProg * 0.16) - meleeSwing * 0.08,
+    gunBase.z + gunRecoil * 0.045 - meleeSwing * 0.28
   );
   gun.rotation.set(
-    gunRecoil * 0.08 - reloadProg * 0.7 + switchProg * 0.42,
-    swayTX * 1.4,
-    swayTX * 1.1
+    gunRecoil * 0.08 - reloadProg * 0.7 + switchProg * 0.42 - meleeSwing * 0.55,
+    swayTX * 1.4 + meleeSwing * 0.9,
+    swayTX * 1.1 - meleeSwing * 0.7
   );
   // 枪模发光纹路呼吸/闪烁动画（只改发光材质的颜色亮度，几乎不占性能）
   const gt = clock.elapsedTime;
@@ -6081,16 +6712,30 @@ function updatePlayer(dt) {
     player.vy = JUMP_V;
     player.onGround = false;
   }
+  const prevFeetY = player.feetY;
   player.vy -= GRAVITY * dt;
   player.feetY += player.vy * dt;
-  if (player.feetY <= 0) {
-    player.feetY = 0;
-    player.vy = 0;
-    player.onGround = true;
-  }
   player.x += velX * dt;
   player.z += velZ * dt;
-  collideCircle(player, PLAYER_R);
+  // 先判定落地再处理水平碰撞：下落越过箱顶时直接落到箱顶（低帧率一步跨过判定带也不会被箱子侧面弹开）
+  // 落地高度：地面 y=0，或箱子顶面（阶梯箱子：0.8 矮箱 → 1.6 中箱 → 2.4 高台，逐级可跳上；走出箱顶边缘则自然下落）
+  if (player.vy <= 0) {
+    const platformTop = platformHeightAt(player.x, player.z);
+    if (platformTop > 0 && prevFeetY >= platformTop - 0.06 && player.feetY <= platformTop) {
+      player.feetY = platformTop;
+      player.vy = 0;
+      player.onGround = true;
+    } else if (player.feetY <= 0) {
+      player.feetY = 0;
+      player.vy = 0;
+      player.onGround = true;
+    } else {
+      player.onGround = false;
+    }
+  } else {
+    player.onGround = false;
+  }
+  collideCircle(player, PLAYER_R, player.feetY);
   playerSpeed = Math.hypot(velX, velZ);
 
   const moving = playerSpeed > 0.6 && player.onGround;
@@ -6194,59 +6839,61 @@ function updatePortal(dt) {
 function enterPortal() {
   if (levelState !== 'cleared') return;
   hideContinueBtn();
-  addScore(300);   // 进入传送门的奖励分
-  levelState = 'transition';
-  state = 'transition';
+  addScore(300);   // 进入下一关的奖励分
   mouseDown = false;
   sfx.portal();
-  fadeEl.classList.add('on');
   if (levelIndex >= LEVELS.length - 1) {
     if (endless && FEATURES.endless) {
       // 无尽模式（FEATURES.endless）：不结算胜利，继续生成下一关（后面的强化三选一界面照常弹出）
       LEVELS.push(makeEndlessLevel(LEVELS.length));
     } else {
-      setTimeout(function () { victory(); }, 500);
+      victory();
       return;
     }
   }
-  setTimeout(function () {
-    if (FEATURES.perks) {
-      // 关闭指针锁定并弹出「三选一强化」界面（黑色渐隐层保持到选择完成）
-      releasePointerLock();
-      showPerkScreen();
-    } else {
-      beginLevel(levelIndex + 1, true, true);
-      setTimeout(function () { fadeEl.classList.remove('on'); }, 100);
-    }
-  }, 650);
+  if (FEATURES.perks) {
+    // 关闭指针锁定并弹出「三选一强化」界面（无黑屏过渡，选完后原地刷新下一关怪物）
+    releasePointerLock();
+    showPerkScreen();
+  } else {
+    beginLevel(levelIndex + 1, true, false, true);
+    requestLock();
+  }
 }
 
-function beginLevel(i, heal, fromTransition) {
+// inPlace = true：原地进入下一关，不重建场景、不重置玩家位置与朝向，只刷新下一关的怪物与关卡状态
+function beginLevel(i, heal, fromTransition, inPlace) {
   levelIndex = i;
   const def = LEVELS[i];
-  teardownWorld();
-  buildWorld(def);
-  player.x = 0;
-  player.z = 21;
-  player.feetY = 0;
-  player.vy = 0;
-  player.onGround = true;
-  velX = 0;
-  velZ = 0;
-  yaw = 0;
-  pitch = 0;
-  recoilPitch = 0;
-  gunRecoil = 0;
-  swayTX = 0;
-  swayTY = 0;
-  shake = 0;
-  hurtT = 0;
-  bobPhase = 0;
-  bobAmt = 0;
-  muzzleT = 0;
-  muzzleSprite.visible = false;
-  muzzleLight.intensity = 0;
-  fireTimer = 0;
+  if (!inPlace) {
+    teardownWorld();
+    buildWorld(def);
+    player.x = 0;
+    player.z = 21;
+    player.feetY = 0;
+    player.vy = 0;
+    player.onGround = true;
+    velX = 0;
+    velZ = 0;
+    yaw = 0;
+    pitch = 0;
+    recoilPitch = 0;
+    gunRecoil = 0;
+    swayTX = 0;
+    swayTY = 0;
+    shake = 0;
+    hurtT = 0;
+    bobPhase = 0;
+    bobAmt = 0;
+    muzzleT = 0;
+    muzzleSprite.visible = false;
+    muzzleLight.intensity = 0;
+    fireTimer = 0;
+  } else {
+    // 清理上一关残留的敌人投射物，避免切关后继续飞行
+    for (let k = 0; k < projectiles.length; k++) scene.remove(projectiles[k].mesh);
+    projectiles = [];
+  }
   // 过关自动回血：每次 +30（上限为当前生命上限 maxHealth）
   if (heal) health = Math.min(maxHealth, health + 30);
   refillWeapons();     // 每关开局：所有武器弹夹补满（含「扩容弹夹」加成）
@@ -6665,24 +7312,6 @@ function crossFlash() {
   crossTimer = setTimeout(function () { crosshairEl.classList.remove('hit'); }, 70);
 }
 
-// 自动开火目标检测（FEATURES.autoFire）：准星锥形 0.14 弧度、42 米内有视野可见的敌人时返回 true
-// （触屏开启自动开火后，准星大致对准敌人即自动开抢，省去一直按住开火键）
-function autoFireTarget() {
-  const dir = camera.getWorldDirection(autoHitDir);
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e.alive || e.spawnT > 0) continue;
-    autoTmp.copy(e.group.position).sub(camera.position);
-    const dist = autoTmp.length();
-    if (dist > 42 || dist < 0.1) continue;
-    autoTmp.multiplyScalar(1 / dist);
-    if (dir.angleTo(autoTmp) > 0.14) continue;
-    if (!hasLOS(camera.position, e.group.position)) continue;
-    return true;
-  }
-  return false;
-}
-
 // 自动攻击（暂停菜单开关）：锁定射程内最近且有视野的敌人，返回该敌人或 null
 function findAutoAttackTarget(eyeX, eyeY, eyeZ) {
   autoAtkCand.length = 0;
@@ -7037,7 +7666,7 @@ function resolveOwnedAffix(baseId, affixId) {
 function equipWeaponById(id, affixId) {
   const w = weaponById(id);
   if (!w) return false;
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   const idx = weaponIndex(id);
   if (idx < 0) return false;
   const nextAffix = resolveOwnedAffix(id, affixId);
@@ -7066,7 +7695,7 @@ function buyWeapon(id) {
   if (!FEATURES.shop) return;
   const w = weaponById(id);
   if (!w) return;
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   if (slotWeapon[slot] === id) return;
   let msg;
   if (ownedWeapons[id]) {
@@ -7088,7 +7717,7 @@ function equipOwnedWeapon(id, affixId) {
   if (!FEATURES.shop || !ownedWeapons[id]) return;
   const w = weaponById(id);
   if (!w) return;
-  const slot = w.slot === 'primary' ? 0 : 1;
+  const slot = slotIndexOf(w);
   const nextAffix = resolveOwnedAffix(id, affixId);
   const curAffixId = slotAffix[slot] ? slotAffix[slot].id : null;
   const nextAffixId = nextAffix ? nextAffix.id : null;
@@ -7624,12 +8253,10 @@ function flushRewardQueue() {
   if (pendingSectorAdvance && rewardQueue.length === 0) {
     pendingSectorAdvance = false;
     perkScreen.classList.add('hidden');
-    state = 'transition';
     sfx.init();
     sfx.pickup();
-    beginLevel(levelIndex + 1, true, true);
+    beginLevel(levelIndex + 1, true, false, true);
     requestLock();
-    setTimeout(function () { fadeEl.classList.remove('on'); }, 100);
   }
 }
 
@@ -7723,8 +8350,8 @@ function advanceRewardScreen() {
     return;
   }
   if (pendingSectorAdvance) {
-    // 过关奖励全部选完：进入下一关（黑色渐隐层保持到 beginLevel 完成）
-    state = 'transition';
+    // 过关奖励全部选完：原地刷新下一关怪物（无黑屏过渡、不重置当前位置）
+    state = 'playing';
     flushRewardQueue();
     return;
   }
@@ -7995,8 +8622,6 @@ function setTouchMode(on) {
     if (sun) sun.castShadow = !touchEnabled;
     resizeGame();
   }
-  // 自动开火设置行：只在触屏模式 + 开启 FEATURES.autoFire 时显示
-  if (autofireRowEl) autofireRowEl.classList.toggle('hidden', !FEATURES.autoFire);
   // 换枪 / 冲刺 / 自定义布局按钮按功能开关显示
   if (touchWeaponEl) touchWeaponEl.classList.toggle('hidden', !FEATURES.weapons);
   if (touchDashEl) touchDashEl.classList.toggle('hidden', !FEATURES.dash);
@@ -8604,25 +9229,6 @@ sceneBtns.forEach(function (btn) {
 });
 updateSceneHint();
 applySceneTheme();
-
-// 触屏自动开火开关（FEATURES.autoFire）：偏好存 localStorage（neon_autofire），下次打开自动记住
-function updateAutoFireBtn() {
-  if (!autofireBtn) return;
-  autofireBtn.textContent = '自动开火：' + (touchAutoFire ? '开' : '关');
-  autofireBtn.classList.toggle('sel', touchAutoFire);
-}
-try { touchAutoFire = localStorage.getItem('neon_autofire') === '1'; } catch (e) {}
-updateAutoFireBtn();
-if (FEATURES.autoFire && autofireBtn) {
-  autofireBtn.addEventListener('click', function (e) {
-    if (e) e.preventDefault();
-    touchAutoFire = !touchAutoFire;
-    try { localStorage.setItem('neon_autofire', touchAutoFire ? '1' : '0'); } catch (err) {}
-    updateAutoFireBtn();
-  });
-} else if (autofireRowEl) {
-  autofireRowEl.classList.add('hidden');
-}
 
 // 自动攻击开关（暂停菜单）：自动转向最近的可见敌人并开火，偏好写入 localStorage（neon_autoattack）
 function updateAutoAttackBtn() {
