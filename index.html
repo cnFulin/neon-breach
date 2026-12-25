@@ -637,7 +637,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
     <span class="w-slot" data-w="0"><i>1</i><span class="w-name">AK47</span></span>
     <span class="w-slot" data-w="1"><i>2</i><span class="w-name">M9 手枪</span></span>
     <span class="w-slot" data-w="2"><i>3</i><span class="w-name">战术匕首</span></span>
-    <!-- <span class="w-slot" data-w="3"><i>4</i><span class="w-name">破片手雷</span></span> -->
+    <span class="w-slot" data-w="3"><i>4</i><span class="w-name">破片手雷</span></span>
   </div>
   <div id="ammo-panel">
     <div id="ammo-num">30</div>
@@ -682,14 +682,14 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
       <div><span class="k">SHIFT</span>疾跑</div>
       <div><span class="k">E</span>主动冲刺</div>
       <div><span class="k">R</span>换弹</div>
-      <div><span class="k">Q / 滚轮</span>切换武器</div>
+      <div><span class="k">Q / 1-4 / 滚轮</span>切换武器</div>
       <div><span class="k">ESC</span>暂停</div>
     </div>
     <!-- 触屏操作说明（仅触屏模式显示，替换上面的键鼠说明） -->
     <div class="controls-grid touch-only">
       <div><span class="k">左摇杆</span>移动（推到底疾跑）</div>
       <div><span class="k">右半屏</span>拖动转视角</div>
-      <div><span class="k">开火</span>右下角按住连射</div>
+      <div><span class="k">开火</span>按住连射 / 拖动转视角</div>
       <div><span class="k">切枪</span>开火右上角图标</div>
       <div><span class="k">跳 / 换弹</span>左下角图标按钮</div>
       <div><span class="k">冲刺</span>主动技能（有冷却）</div>
@@ -738,7 +738,7 @@ body.layout-edit .dragging{opacity:.75;transform:scale(1.08);}
     <div class="tagline">战斗已暂停。点击下方按钮返回战场。</div>
     <button id="resume-btn" class="neon-btn">继续战斗</button>
     <div id="shop-row" style="margin-top:10px;"><button id="shop-btn" class="neon-btn mini-btn" type="button">补给商店</button></div>
-    <div id="autoattack-row" style="margin-top:10px;"><button id="autoattack-btn" class="neon-btn mini-btn" type="button">自动攻击：关</button></div>
+    <div id="autoattack-row" style="margin-top:10px;"><button id="autoattack-btn" class="neon-btn mini-btn" type="button">自动射击：关</button></div>
     <div id="stats-row" class="hidden" style="margin-top:10px;"><button id="stats-btn" class="neon-btn mini-btn" type="button">属性总览</button></div>
     <div id="layout-row" class="touch-only" style="margin-top:10px;"><button id="layout-btn" class="neon-btn mini-btn" type="button">自定义按键位置</button></div>
     <div id="home-row" style="margin-top:10px;"><button id="home-btn" class="neon-btn mini-btn danger" type="button">返回主页面</button></div>
@@ -910,10 +910,6 @@ const BARREL_PLAYER_DMG = 24;       // 爆炸桶对玩家自身的最高伤害�
 const AIM_ASSIST_CONE = 0.075;      // 辅助瞄准锥形半角（弧度，约 4.3°）
 const AIM_ASSIST_RANGE = 45;        // 辅助瞄准最远距离（米）
 const AIM_ASSIST_PULL = 0.5;        // 弹道向敌人拉近的比例（0 = 关闭，1 = 完全锁定）
-// 自动攻击（暂停菜单开关）：自动转向最近的可见敌人并持续开火
-const AUTO_ATTACK_RANGE = 32;       // 自动攻击锁定距离（米）
-const AUTO_ATTACK_TURN = 14;        // 视角转向目标的速度（越大越快对准）
-const AUTO_ATTACK_FIRE_CONE = 0.06; // 基本对准后的开火判定角度（弧度，约 3.4°）
 const ELITE_CHANCE = 0.09;          // 普通敌人出生时成为精英的概率
 const ELITE_MAX_ALIVE = 2;          // 同屏精英怪上限
 const ELITE_HP_MUL = 2.6;           // 精英血量倍率
@@ -1919,7 +1915,7 @@ const destGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2a3c });
 const destCoreMat = new THREE.MeshBasicMaterial({ color: 0xff7a2b });
 
 // ---------- 通用"平滑零件"辅助函数 ----------
-const gunRigs = [];            // 四套枪模（WEAPONS.rig 指向对应枪模：0 火麒麟/AK47，1 雷神，2 毁灭大炮，3 手枪）
+const gunRigs = [];            // 九套手持模型（WEAPONS.rig 指向对应模型：0 火麒麟/AK47，1 雷神，2 毁灭大炮，3 手枪，4 匕首，5 战斧，6 电击棍，7 投掷手雷，8 投掷飞刀）
 function makeGunRig(name) {
   const g = new THREE.Group();
   g.name = name;
@@ -2419,13 +2415,39 @@ const destSideTex = makeGunTexture(512, 192, function (g, w, h) {
   gunMesh(g, new THREE.BoxGeometry(0.076, 0.02, 0.1), gunDarkMat, 0, -0.205, 0.135, 0.28, 0, 0);
 })();
 
-// —— 近战 / 投掷武器材质（rig 4~7 共用，配色在 applyWeaponLook 里按武器切换） ——
+// —— 近战 / 投掷武器材质（rig 4~8 共用，配色在 applyWeaponLook 里按武器切换） ——
 const meleeSteelMat = new THREE.MeshStandardMaterial({ color: 0xc8d4e2, metalness: 0.92, roughness: 0.2 });
 const meleeDarkMat = new THREE.MeshStandardMaterial({ color: 0x161d28, metalness: 0.6, roughness: 0.45 });
 const meleeWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1c, metalness: 0.25, roughness: 0.75 });
 const meleeGlowMat = new THREE.MeshBasicMaterial({ color: 0x39e6ff });
 const throwBodyMat = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.55, roughness: 0.35, emissive: 0x4a2a08, emissiveIntensity: 0.5 });
 const throwGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd75e });
+const throwBladeMat = new THREE.MeshStandardMaterial({ color: 0xff6b7e, metalness: 0.86, roughness: 0.22, emissive: 0x3a0a12, emissiveIntensity: 0.55 });
+const throwHandMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4a, metalness: 0.05, roughness: 0.78 });
+const throwSleeveMat = new THREE.MeshStandardMaterial({ color: 0x1a2535, metalness: 0.25, roughness: 0.62 });
+let throwItemGrenade = null;
+let throwItemKnives = null;
+
+// 两点间胶囊肢体（自动对齐方向）：用于第一人称投掷手的小臂 / 手掌 / 握持手指
+function gunLimb(rig, r, mat, ax, ay, az, bx, by, bz) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const len = Math.hypot(dx, dy, dz) || 0.001;
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.02, len - r * 2), 6, 12), mat);
+  m.position.set((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+  rig.add(m);
+  return m;
+}
+// 第一人称投掷手：小臂（袖口）+ 手腕 + 手掌 + 拇指与握持手指；投掷物本体放在独立子组里，出手时隐藏
+function buildThrowArm(g) {
+  gunLimb(g, 0.062, throwSleeveMat, 0.085, -0.16, 0.075, 0.37, -0.46, 0.27);
+  gunLimb(g, 0.046, throwHandMat, 0.04, -0.095, 0.02, 0.085, -0.16, 0.075);
+  gunBall(g, 0.062, throwHandMat, 0.018, -0.06, -0.005, 1.0, 0.9, 0.95, 14);
+  gunLimb(g, 0.022, throwHandMat, 0.045, -0.03, -0.01, 0.085, 0.005, -0.055);
+  gunLimb(g, 0.019, throwHandMat, 0.045, -0.052, -0.028, 0.085, -0.005, -0.105);
+  gunLimb(g, 0.019, throwHandMat, 0.03, -0.02, -0.03, 0.06, 0.025, -0.115);
+  gunLimb(g, 0.018, throwHandMat, 0.005, 0.0, -0.028, 0.02, 0.048, -0.11);
+}
 
 // 5 号枪模：战术匕首（rig 4：握把 + 护手 + 双刃刀身 + 发光刃线）
 (function buildKnifeRig() {
@@ -2481,16 +2503,44 @@ const throwGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd75e });
   gunMesh(g, arc3, meleeGlowMat, 0, -0.03, -0.46, 0, 0, Math.PI / 2);
 })();
 
-// 8 号枪模：投掷物（rig 7：手雷 / 燃烧瓶 / 冰冻手雷 / 飞刀共用，配色在 applyWeaponLook 里按武器切换）
+// 8 号枪模：第一人称投掷手 + 手雷（rig 7：破片手雷 / 燃烧瓶 / 冰冻手雷共用，配色在 applyWeaponLook 按武器切换）
 (function buildThrowRig() {
   const g = makeGunRig('gunThrow');
-  gunCapsule(g, 0.034, 0.11, meleeDarkMat, 0, -0.11, 0.07, 0.3, 0, 0);
-  gunBall(g, 0.115, throwBodyMat, 0, 0.04, -0.08, 1, 1, 1, 16);
-  gunRingZ(g, 0.1, 0.018, throwGlowMat, 0, 0.04, -0.005, 1, 1);
-  gunRingZ(g, 0.088, 0.012, meleeSteelMat, 0, 0.04, -0.15);
-  gunMesh(g, new THREE.BoxGeometry(0.075, 0.05, 0.075), meleeSteelMat, 0, 0.16, -0.08, 0, Math.PI / 4, 0);
-  gunBall(g, 0.045, throwGlowMat, 0, 0.185, -0.08, 1, 1, 1, 12);
-  gunCylZ(g, 0.012, 0.012, 0.16, meleeDarkMat, 0, 0.04, 0.11, 10);
+  buildThrowArm(g);
+  const item = new THREE.Group();
+  g.add(item);
+  throwItemGrenade = item;
+  gunBall(item, 0.115, throwBodyMat, 0, 0.04, -0.08, 1, 1, 1, 16);
+  gunRingZ(item, 0.1, 0.018, throwGlowMat, 0, 0.04, -0.005, 1, 1);
+  gunRingZ(item, 0.088, 0.012, meleeSteelMat, 0, 0.04, -0.15);
+  gunMesh(item, new THREE.BoxGeometry(0.075, 0.05, 0.075), meleeSteelMat, 0, 0.16, -0.08, 0, Math.PI / 4, 0);
+  gunBall(item, 0.045, throwGlowMat, 0, 0.185, -0.08, 1, 1, 1, 12);
+  gunCapsule(item, 0.014, 0.07, meleeSteelMat, 0.045, 0.125, -0.02, 0.55, 0, -0.25);
+})();
+
+// 9 号枪模：第一人称投掷手 + 三把飞刀（rig 8：裂伤飞刀专用，配色在 applyWeaponLook 按武器切换）
+(function buildThrowKnivesRig() {
+  const g = makeGunRig('gunThrowKnives');
+  buildThrowArm(g);
+  const item = new THREE.Group();
+  g.add(item);
+  throwItemKnives = item;
+  const knifeShape = new THREE.Shape();
+  knifeShape.moveTo(0, 0.028);
+  knifeShape.lineTo(0.25, 0.022);
+  knifeShape.lineTo(0.36, 0);
+  knifeShape.lineTo(0.25, -0.022);
+  knifeShape.lineTo(0, -0.028);
+  knifeShape.closePath();
+  for (let i = 0; i < 3; i++) {
+    const off = i - 1;
+    const kx = off * 0.07;
+    const ky = 0.05 + (i === 1 ? 0.032 : 0);
+    const blade = gunExtrude(item, knifeShape, 0.018, throwBladeMat, kx, ky, 0.0, 0.003);
+    blade.rotation.y = Math.PI / 2 + off * 0.16;
+    gunCapsule(item, 0.015, 0.11, meleeDarkMat, kx, ky, 0.035, Math.PI / 2, 0, 0);
+    gunBall(item, 0.024, throwGlowMat, kx, ky, 0.10, 1, 1, 1, 10);
+  }
 })();
 
 const muzzleTip = new THREE.Object3D();
@@ -2577,7 +2627,7 @@ function sparkMat(color) {
 let state = 'menu';
 let levelIndex = 0;
 let levelState = 'fight';
-// ==================== 武器配置（FEATURES.weapons：按 Q / 滚轮 / 1 2 3 切换武器） ====================
+// ==================== 武器配置（FEATURES.weapons：按 Q / 滚轮 / 1 2 3 4 切换武器） ====================
 // 每把武器字段说明（改数值调手感，关闭 weapons 开关时只用第 1 把火麒麟）：
 //   三把武器外观原型：1 火麒麟（AK-47 火麒麟）/ 2 雷神（M4A1-雷神）/ 3 毁灭大炮（巴雷特-毁灭）
 //   name / en    : 中文名 / 英文名（显示在右下角弹药面板）
@@ -2696,7 +2746,7 @@ const WEAPONS = [
     recoil: 0, kick: 1.2, color: '#8ff7ff', accent: '#eafcff',
     flash: '#bfefff', flashPower: 2.0, flashSize: 0.28, light: '#cfeaff',
     muzzle: [0, 0.04, -0.16], sfx: 'cryo' },
-  { id: 'bleedknife', kind: 'throwable', slot: 'throwable', name: '裂伤飞刀', en: 'BLEED KNIVES', price: 160, rig: 7, scale: [0.95, 0.95, 0.95],
+  { id: 'bleedknife', kind: 'throwable', slot: 'throwable', name: '裂伤飞刀', en: 'BLEED KNIVES', price: 160, rig: 8, scale: [0.95, 0.95, 0.95],
     desc: '一次掷出 3 把飞刀，命中造成流血（14/秒，持续 5 秒）。',
     magBase: 3, magPerk: 0, fireRate: 0.55, reload: 0.5, recharge: 2.8, throwType: 'knives',
     dmg: 45, count: 3, spread: 0.14, range: 26, bleedDps: 14, bleedDur: 5,
@@ -2765,6 +2815,7 @@ WEAPONS.forEach(function (w) { weaponAmmo.push(w.kind === 'melee' ? Infinity : w
 let throwRecharge = [];              // 投掷武器回充计时（秒，按 WEAPONS 下标；满充能时为 0）
 WEAPONS.forEach(function () { throwRecharge.push(0); });
 let swingT = 0;                      // 近战挥砍动画计时（0~1，1 = 刚出手）
+let throwAnimT = 0;                  // 投掷手部动作计时（0~1，1 = 刚出手；非枪械开火动画）
 let switchT = 0;                     // 切枪抬枪动画/延迟计时（>0 时不能开火）
 
 let health = 100;
@@ -3272,7 +3323,7 @@ function nanoRegen() {
 
 // ==================== 金币 & 武器商店（FEATURES.gold / FEATURES.shop） ====================
 // 击杀敌人掉落金币（怪物越强掉得越多），在暂停菜单的「武器商店」消费：
-//   武器：买下即替换对应槽位（主武器 / 副武器）并自动装备；已拥有的武器可随时免费换回
+//   武器：买下即替换对应槽位（主武器 / 副武器 / 近战 / 投掷）并自动装备；已拥有的武器可随时免费换回
 //   技能与强化不再出售，改为「随机奖励卡」（见上方 REWARD_CARDS：白 / 金 / 彩三档，过关 / 击败首领 / 超载升级三选一）
 let ownedWeapons = { ak47: true, m9: true, knife: true, frag: true };
 let ownedAffixWeapons = {};   // 已拾取的词缀武器库：baseId -> [affixId, ...]；被替换后仍保留在商城，可随时切回
@@ -3309,8 +3360,8 @@ let pendingLevelUps = 0;   // 待选择强化的次数（一次多杀可能同�
 let perkMode = 'sector';   // 强化界面模式：'sector' = 过关三选一 / 'levelup' = 局内升级三选一
 let endless = false;       // 本局是否为无尽模式
 let endlessChosen = false; // 开始界面选择的模式是否为无尽
-let autoAttackOn = false;  // 自动攻击开关（暂停菜单）：自动锁敌转向并开火，偏好写入 localStorage
-let autoAttackFiring = false; // 本帧自动攻击是否已对准目标可开火（updatePlayer 计算 → updateWeapon 读取）
+let autoAttackOn = false;  // 自动射击开关（暂停菜单）：枪械持续开火，不自动寻敌 / 不改视角，偏好写入 localStorage
+let autoAttackFiring = false; // 本帧自动射击是否生效（updatePlayer 计算 → updateWeapon 读取）
 let barrels = [];          // 当前关卡爆炸桶列表 { group, mesh, x, z, alive }
 let barrelMeshes = [];     // 爆炸桶可被射线命中的网格
 let waveTimer = 0;         // 波次爆发计时
@@ -3332,9 +3383,6 @@ let layoutEdit = false;    // 是否处于触屏按键布局编辑模式
 const raycaster = new THREE.Raycaster();
 const losRay = new THREE.Raycaster();
 const tmpAim = new THREE.Vector3();
-const autoAtkPos = new THREE.Vector3();
-const autoAtkTgt = new THREE.Vector3();
-const autoAtkCand = [];
 const clock = new THREE.Clock();
 
 function circleBlocked(x, z, r) {
@@ -4400,6 +4448,7 @@ function teardownWorld() {
   clearEnemiesSilent();
   for (let i = 0; i < projectiles.length; i++) scene.remove(projectiles[i].mesh);
   projectiles = [];
+  clearThrows();   // 清除玩家投掷物与燃烧瓶火海
   for (let i = 0; i < pickups.length; i++) scene.remove(pickups[i].mesh);
   pickups = [];
   for (let i = 0; i < transients.length; i++) {
@@ -4867,6 +4916,9 @@ function spawnEnemy(type, elite, opts) {
     chargeX: 0,                  // 冲锋冲刺锁定方向（单位向量）
     chargeZ: 0,
     contactCd: 0,                // 冲锋撞击冷却（避免冲刺期间连续结算伤害）
+    bleedT: 0, bleedDps: 0, bleedTick: 0,   // 流血状态（近战战斧 / 飞刀 / 破片手雷）
+    burnT: 0, burnDps: 0, burnTick: 0,      // 燃烧状态（燃烧瓶火海）
+    slowT: 0, slowMul: 1,                   // 减速状态（电击棍 / 冰冻手雷 / 冰冻弹）
     vel: new THREE.Vector3(),
     takeDamage: function (dmg, head) {
       if (!this.alive) return false;
@@ -5393,6 +5445,31 @@ function updateEnemies(dt) {
       e.speed = baseSpeed * (e.slowMul === undefined ? 0.7 : e.slowMul);
     }
     const gp = e.group.position;
+    // 持续伤害状态：流血 / 燃烧每 0.5 秒结算一次（可击杀敌人；被持续伤害击杀后本帧跳过后续逻辑）
+    if (e.bleedT > 0) {
+      e.bleedT -= dt;
+      e.bleedTick -= dt;
+      if (e.bleedTick <= 0) {
+        e.bleedTick = 0.5;
+        const bd = Math.max(1, Math.round(e.bleedDps || 0));
+        const killed = e.takeDamage(bd, false);
+        dmgPop(new THREE.Vector3(gp.x, gp.y + 0.5, gp.z), bd, false, 'bleed');
+        spawnSparks(new THREE.Vector3(gp.x, gp.y, gp.z), 0xff5b6e, 3, 2.2);
+        if (killed || !e.alive) { if (baseSpeed > 0) e.speed = baseSpeed; continue; }
+      }
+    }
+    if (e.burnT > 0) {
+      e.burnT -= dt;
+      e.burnTick -= dt;
+      if (e.burnTick <= 0) {
+        e.burnTick = 0.5;
+        const fd = Math.max(1, Math.round(e.burnDps || 0));
+        const killed = e.takeDamage(fd, false);
+        dmgPop(new THREE.Vector3(gp.x, gp.y + 0.5, gp.z), fd, false, 'burn');
+        spawnSparks(new THREE.Vector3(gp.x, gp.y, gp.z), 0xff9a3c, 3, 2.6);
+        if (killed || !e.alive) { if (baseSpeed > 0) e.speed = baseSpeed; continue; }
+      }
+    }
     const dx = px - gp.x;
     const dz = pz - gp.z;
     const dist = Math.hypot(dx, dz) || 0.001;
@@ -5646,6 +5723,7 @@ function updateEnemies(dt) {
       }
     }
     if (baseSpeed > 0) e.speed = baseSpeed;   // 还原被冰冻减速临时改写的移速
+    if (!(e.slowT > 0) && e.slowMul !== 1) e.slowMul = 1;   // 减速过期后清空残留倍率
   }
   for (let i = 0; i < enemies.length; i++) {
     const a = enemies[i];
@@ -6185,27 +6263,27 @@ function throwSplash(pos, radius, dmg, minMul, statusFn) {
     if (e.alive && statusFn) statusFn(e);
   }
 }
+// 投掷物手持显隐：持有投掷武器、有充能且不在出手动作中才显示手中投掷物（投出瞬间隐藏）
+function syncThrowHeldItem() {
+  const w = curW();
+  const show = weaponKind(w) === 'throwable' && throwAnimT <= 0 && ammo > 0;
+  if (throwItemGrenade) throwItemGrenade.visible = show && w.rig === 7;
+  if (throwItemKnives) throwItemKnives.visible = show && w.rig === 8;
+}
 function throwWeapon(w) {
   if (!(ammo > 0)) { startReload(); return; }
   ammo--;
   weaponAmmo[curWeapon] = ammo;
   throwRecharge[curWeapon] = 0;   // 消耗一个充能后重新开始计时回充
-  muzzleT = 0.06;
-  muzzleSprite.visible = true;
-  muzzleSprite.material.rotation = Math.random() * Math.PI;
-  muzzleSprite.material.color.set(w.flash || w.color);
-  muzzleLight.color.set(w.flash || w.color);
-  muzzleLight.intensity = w.flashPower || 1.8;
-  gunRecoil = Math.min(gunRecoil + w.kick, 2.6);
-  recoilPitch += 0.006;
-  shake = Math.min(1, shake + 0.08);
+  throwAnimT = 1;                  // 手部前掷动作（不走枪口 / 枪口闪光 / 枪械后坐力）
   sfx.shoot(w.sfx || w.id);
   camera.updateMatrixWorld();
   const camPos = camera.getWorldPosition(new THREE.Vector3());
   const dir = camera.getWorldDirection(new THREE.Vector3());
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-  const muzzleWorld = muzzleTip.getWorldPosition(new THREE.Vector3());
+  // 出手点：镜头右下方的投掷手（而不是枪口 muzzleTip）
+  const handWorld = camPos.clone().addScaledVector(dir, 0.42).addScaledVector(right, 0.24).addScaledVector(up, -0.18);
   if (w.throwType === 'knives') {
     // 裂伤飞刀：即时三连射线（扇形散射），命中附加流血 / 可割爆油桶
     const S = rewardStats;
@@ -6244,13 +6322,14 @@ function throwWeapon(w) {
           triggerArc(enemy, hp);
         }
       }
-      spawnTracer(muzzleWorld, end, w.color || '#ff5b6e');
+      spawnTracer(handWorld, end, w.color || '#ff5b6e');
     }
     updateAmmoHUD();
+    syncThrowHeldItem();
     return;
   }
   // 手雷 / 燃烧瓶 / 冰冻手雷：抛物线投掷物，落地后引爆
-  const start = camPos.clone().addScaledVector(dir, 0.45).addScaledVector(right, 0.14).addScaledVector(up, -0.16);
+  const start = handWorld.clone();
   // 落点：优先命中掩体 / 油桶，否则落在准星延长线与地面交点附近（距离限制 3~22 米）
   const targets = obstacleMeshes.concat(barrelMeshes);
   raycaster.far = 150;
@@ -6281,6 +6360,7 @@ function throwWeapon(w) {
   scene.add(mesh);
   throwObjs.push({ mesh: mesh, w: w, start: start.clone(), land: land.clone(), t: 0, dur: dur, arc: arcH, spin: rand(-7, 7) });
   updateAmmoHUD();
+  syncThrowHeldItem();
 }
 // 投掷物落地结算：破片手雷（爆炸 + 流血 + 连锁引爆油桶）/ 燃烧瓶（火海 + 点燃）/ 冰冻手雷（范围减速）
 function landThrow(w, land) {
@@ -6331,7 +6411,7 @@ function landThrow(w, land) {
     const b = barrels[i];
     if (!b.alive) continue;
     if (Math.hypot(b.x - pos.x, b.z - pos.z) < w.radius) {
-      setTimeout(function () { if (state === 'playing') explodeBarrel(b); }, 100 + i * 35);
+      setTimeout(function () { if (state === 'playing' && barrels.indexOf(b) >= 0) explodeBarrel(b); }, 100 + i * 35);
     }
   }
 }
@@ -6360,7 +6440,7 @@ function updateThrows(dt) {
     fz.tick -= dt;
     const fade = clamp((fz.dur - fz.t) / 0.6, 0, 1);
     fz.mesh.material.opacity = (0.34 + 0.08 * Math.sin(fz.t * 14)) * fade;
-    fz.mesh.rotation.z += dt * 0.8;
+    fz.mesh.rotation.y += dt * 0.8;
     if (fz.tick <= 0) {
       fz.tick = 0.35;
       const list = enemies.slice();
@@ -6462,8 +6542,13 @@ function applyWeaponLook() {
   } else if (rig === 7) {
     throwBodyMat.color.set(w.color);
     throwGlowMat.color.set(w.accent || w.color);
+  } else if (rig === 8) {
+    throwBladeMat.color.set(w.accent || w.color);
+    throwGlowMat.color.set(w.accent || w.color);
   }
   for (let i = 0; i < gunRigs.length; i++) gunRigs[i].visible = (i === rig);
+  throwAnimT = 0;
+  syncThrowHeldItem();
   const sc = w.scale || [1, 1, 1];
   gun.scale.set(sc[0], sc[1], sc[2]);
   muzzleTip.position.set(w.muzzle[0], w.muzzle[1], w.muzzle[2]);
@@ -6564,7 +6649,7 @@ function updateWeapon(dt) {
       throwRecharge[i] = 0;
     }
   }
-  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）；自动攻击（暂停菜单）开启时自动开火
+  // 开火输入：桌面 = 鼠标左键按住且已锁定指针；触屏 = 按住「开火」按钮（touchFire）；自动射击开启时仅枪械自动开火
   const trigger = autoAttackFiring || (touchEnabled ? touchFire : (mouseDown && document.pointerLockElement === canvas));
   if (state === 'playing' && trigger && !reloading) {
     if (fireTimer <= 0 && switchT <= 0) {
@@ -6589,6 +6674,8 @@ function updateWeapon(dt) {
   }
   if (switchT > 0) switchT = Math.max(0, switchT - dt);
   if (swingT > 0) swingT = Math.max(0, swingT - dt * 5.5);
+  if (throwAnimT > 0) throwAnimT = Math.max(0, throwAnimT - dt / 0.42);
+  syncThrowHeldItem();
   // 投掷武器持有期间每帧刷新右下角充能倒计时
   if (weaponKind(curW()) === 'throwable') updateAmmoHUD();
   if (muzzleT > 0) {
@@ -6609,15 +6696,17 @@ function updateWeapon(dt) {
   const switchProg = switchT > 0 ? Math.sin(clamp(1 - switchT / 0.28, 0, 1) * Math.PI) : 0;
   // 近战挥砍动画：出手瞬间向前上方劈出、再收回（swingT 1 → 0）
   const meleeSwing = swingT > 0 && weaponKind(curW()) === 'melee' ? Math.sin(clamp(1 - swingT, 0, 1) * Math.PI) : 0;
+  // 手投动作：投掷手（连同小臂）向前送出再收回（throwAnimT 1 → 0），与枪械开火/后坐力无关
+  const throwSwing = throwAnimT > 0 && weaponKind(curW()) === 'throwable' ? Math.sin(clamp(1 - throwAnimT, 0, 1) * Math.PI) : 0;
   gun.position.set(
-    gunBase.x + swayTX + bobX - meleeSwing * 0.2,
-    gunBase.y + swayTY + bobY + idle - Math.max(reloadProg * 0.2, switchProg * 0.16) - meleeSwing * 0.08,
-    gunBase.z + gunRecoil * 0.045 - meleeSwing * 0.28
+    gunBase.x + swayTX + bobX - meleeSwing * 0.2 - throwSwing * 0.05,
+    gunBase.y + swayTY + bobY + idle - Math.max(reloadProg * 0.2, switchProg * 0.16) - meleeSwing * 0.08 + throwSwing * 0.08,
+    gunBase.z + gunRecoil * 0.045 - meleeSwing * 0.28 - throwSwing * 0.22
   );
   gun.rotation.set(
-    gunRecoil * 0.08 - reloadProg * 0.7 + switchProg * 0.42 - meleeSwing * 0.55,
-    swayTX * 1.4 + meleeSwing * 0.9,
-    swayTX * 1.1 - meleeSwing * 0.7
+    gunRecoil * 0.08 - reloadProg * 0.7 + switchProg * 0.42 - meleeSwing * 0.55 - throwSwing * 0.5,
+    swayTX * 1.4 + meleeSwing * 0.9 - throwSwing * 0.18,
+    swayTX * 1.1 - meleeSwing * 0.7 + throwSwing * 0.26
   );
   // 枪模发光纹路呼吸/闪烁动画（只改发光材质的颜色亮度，几乎不占性能）
   const gt = clock.elapsedTime;
@@ -6751,8 +6840,8 @@ function updatePlayer(dt) {
   const targetFov = dashT > 0 ? DASH_FOV : ((sprinting && playerSpeed > 5) ? 82 : 76);
   camera.fov = damp(camera.fov, targetFov, 7, dt);
   camera.updateProjectionMatrix();
-  // 自动攻击（暂停菜单开关）：在写入镜头旋转前先修正 yaw / pitch 对准目标
-  updateAutoAttack(dt);
+  // 自动射击（暂停菜单开关）：只维持枪械开火，不修改 yaw / pitch，按住射击时仍可自由转动视角
+  updateAutoAttack();
   camera.position.set(player.x, player.feetY + EYE + bobY, player.z);
   const sh = shake * shake;
   camera.rotation.set(
@@ -6890,9 +6979,10 @@ function beginLevel(i, heal, fromTransition, inPlace) {
     muzzleLight.intensity = 0;
     fireTimer = 0;
   } else {
-    // 清理上一关残留的敌人投射物，避免切关后继续飞行
+    // 清理上一关残留的敌人投射物 / 玩家投掷物 / 火海，避免切关后继续飞行
     for (let k = 0; k < projectiles.length; k++) scene.remove(projectiles[k].mesh);
     projectiles = [];
+    clearThrows();
   }
   // 过关自动回血：每次 +30（上限为当前生命上限 maxHealth）
   if (heal) health = Math.min(maxHealth, health + 30);
@@ -7062,12 +7152,33 @@ function updateHealthHUD() {
 }
 
 function updateAmmoHUD() {
+  const w = curW();
+  const kind = weaponKind(w);
+  if (kind === 'melee') {
+    // 近战武器：无弹药，显示 ∞ 与挥砍手感说明
+    setText(ammoNum, '∞');
+    ammoNum.classList.remove('low');
+    setText(ammoSub, weaponDisplayName(w) + ' · ' + w.en + ' · 近战');
+    return;
+  }
+  if (kind === 'throwable') {
+    // 投掷武器：显示剩余充能；未满时追加回充倒计时（满充能 ×2 时显示充能数）
+    const mx = weaponMax(curWeapon);
+    setText(ammoNum, String(Math.max(0, ammo)));
+    ammoNum.classList.toggle('low', ammo <= 0);
+    if (ammo < mx) {
+      const left = Math.max(0, (w.recharge || 3) - (throwRecharge[curWeapon] || 0));
+      setText(ammoSub, '回充 ' + left.toFixed(1) + 's · ' + weaponDisplayName(w) + ' · ' + w.en);
+    } else {
+      setText(ammoSub, '充能 ' + ammo + '/' + mx + ' · ' + weaponDisplayName(w) + ' · ' + w.en);
+    }
+    return;
+  }
   setText(ammoNum, String(ammo));
   ammoNum.classList.toggle('low', ammo <= Math.max(1, Math.ceil(maxAmmo * 0.25)));   // 剩余 ≤ 1/4 弹夹时数字变红
   if (reloading) {
     setText(ammoSub, '换弹中…');
   } else if (FEATURES.weapons) {
-    const w = curW();
     setText(ammoSub, weaponDisplayName(w) + ' · ' + w.en);   // 词缀武器显示「武器名·词缀名」（经典模式与 w.name 一致）
   } else {
     setText(ammoSub, '/ ∞ · AK47 · FIRE KIRIN');
@@ -7312,58 +7423,10 @@ function crossFlash() {
   crossTimer = setTimeout(function () { crosshairEl.classList.remove('hit'); }, 70);
 }
 
-// 自动攻击（暂停菜单开关）：锁定射程内最近且有视野的敌人，返回该敌人或 null
-function findAutoAttackTarget(eyeX, eyeY, eyeZ) {
-  autoAtkCand.length = 0;
-  const maxD2 = AUTO_ATTACK_RANGE * AUTO_ATTACK_RANGE;
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e.alive || e.spawnT > 0) continue;
-    const dx = e.group.position.x - eyeX;
-    const dy = e.group.position.y - eyeY;
-    const dz = e.group.position.z - eyeZ;
-    if (dx * dx + dy * dy + dz * dz > maxD2) continue;
-    autoAtkCand.push(e);
-  }
-  if (autoAtkCand.length === 0) return null;
-  if (autoAtkCand.length > 1) {
-    autoAtkCand.sort(function (a, b) {
-      const ax = a.group.position.x - eyeX, ay = a.group.position.y - eyeY, az = a.group.position.z - eyeZ;
-      const bx = b.group.position.x - eyeX, by = b.group.position.y - eyeY, bz = b.group.position.z - eyeZ;
-      return (ax * ax + ay * ay + az * az) - (bx * bx + by * by + bz * bz);
-    });
-  }
-  autoAtkPos.set(eyeX, eyeY, eyeZ);
-  const lim = Math.min(autoAtkCand.length, 6);   // 依次检测最近几只的视线，避免被障碍物挡住的敌人吸走准星
-  for (let i = 0; i < lim; i++) {
-    const e = autoAtkCand[i];
-    autoAtkTgt.set(e.group.position.x, e.group.position.y + 0.2 * e.scale, e.group.position.z);
-    if (hasLOS(autoAtkPos, autoAtkTgt)) return e;
-  }
-  return null;
-}
-// 自动攻击：每帧把视角平滑转向锁定的敌人，基本对准后持续开火（updateWeapon 读取 autoAttackFiring）
-function updateAutoAttack(dt) {
-  autoAttackFiring = false;
-  if (!autoAttackOn || state !== 'playing') return;
-  const eyeX = player.x, eyeY = player.feetY + EYE, eyeZ = player.z;
-  const target = findAutoAttackTarget(eyeX, eyeY, eyeZ);
-  if (!target) return;
-  const tx = target.group.position.x;
-  const ty = target.group.position.y + 0.2 * target.scale;
-  const tz = target.group.position.z;
-  const dx = tx - eyeX, dy = ty - eyeY, dz = tz - eyeZ;
-  const wantYaw = Math.atan2(-dx, -dz);
-  // 扣除后坐上抬量，保证实际弹道对准目标（镜头 rotation.x = pitch + recoilPitch）
-  const wantPitch = Math.atan2(dy, Math.hypot(dx, dz) || 0.0001) - recoilPitch;
-  let dYaw = wantYaw - yaw;
-  dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
-  const dPitch = wantPitch - pitch;
-  const k = Math.min(1, AUTO_ATTACK_TURN * dt);
-  yaw += dYaw * k;
-  pitch += dPitch * k;
-  pitch = clamp(pitch, -1.45, 1.45);
-  if (Math.abs(dYaw) < AUTO_ATTACK_FIRE_CONE && Math.abs(dPitch) < AUTO_ATTACK_FIRE_CONE) autoAttackFiring = true;
+// 自动射击（暂停菜单开关）：仅让当前枪械持续沿准星方向开火；不寻找 / 锁定敌人、不改写 yaw / pitch，
+// 因此按住开火或开启自动射击时仍可自由转动视角。近战 / 投掷武器仍需手动触发，避免自动乱扔。
+function updateAutoAttack() {
+  autoAttackFiring = autoAttackOn && state === 'playing' && weaponKind(curW()) === 'gun';
 }
 
 // 屏幕下方击杀徽章：普通击杀=红色准星图标，精英/爆头/首领击杀=金色骷髅图标；pts 为本次击杀得分
@@ -7524,14 +7587,22 @@ function renderStatsPanel() {
   const S = rewardStats;
   if (!S) { statsGridEl.innerHTML = ''; return; }
   const w = curW();
+  const kind = weaponKind(w);
   const afNow = featOn('affixDrops') ? curAffix() : null;
-  const dmgBonus = playerMods.dmg * (activeSlot === 0 ? S.primaryDmg : S.secondaryDmg) * (w.pierce ? S.pierceWeaponDmg : 1) * modMul('dmgMul');
+  const slotMul = activeSlot === 0 ? S.primaryDmg : activeSlot === 1 ? S.secondaryDmg : 1;   // 近战 / 投掷不吃主副武器专精
+  const dmgBonus = playerMods.dmg * slotMul * (w.pierce ? S.pierceWeaponDmg : 1) * modMul('dmgMul');
   const bodyDmg = Math.max(1, Math.round(w.body * dmgBonus));
   const critCh = S.critChance + modAdd('critChance') + (afNow && afNow.effects.critChance ? afNow.effects.critChance : 0);
   const critMul = S.critMul * S.critDmgMul;
   const mag = weaponMax(curWeapon);
   const fi = fireInterval();
   const rd = reloadDuration();
+  const magText = kind === 'melee' ? '∞' : (mag + (kind === 'throwable' ? ' 充能' : ' 发'));
+  const magSub = kind === 'melee' ? '近战武器无需弹匣' : kind === 'throwable' ? ('投掷充能 · 每 ' + w.recharge + ' 秒回充 1 个') : ('当前武器 · ' + w.name);
+  const rateUnit = kind === 'gun' ? ' 发/秒' : ' 次/秒';
+  const rateSub = kind === 'melee' ? ('挥砍间隔 ' + Math.round(fi * 1000) + ' 毫秒') : ('射击间隔 ' + Math.round(fi * 1000) + ' 毫秒');
+  const rdText = kind === 'melee' ? '—' : kind === 'throwable' ? (w.recharge.toFixed(1) + ' 秒') : (rd.toFixed(2) + ' 秒');
+  const rdSub = kind === 'melee' ? '近战无需换弹' : kind === 'throwable' ? '充能自动回复时间' : '当前武器换弹耗时';
   const spd = playerMods.speed;
   const goldMul = goldGainMul();
   const pct = function (mul) {
@@ -7550,9 +7621,9 @@ function renderStatsPanel() {
   add('attack', '攻击力', String(bodyDmg), '基础伤害 · ' + w.name + ' · 加成 ' + pct(dmgBonus));
   add('crit', '暴击率', (Math.round(critCh * 1000) / 10) + '%', '触发暴击的概率');
   add('critDmg', '暴击伤害', '×' + critMul.toFixed(2), '暴击时伤害总倍率');
-  add('mag', '弹匣容量', mag + ' 发', '当前武器 · ' + w.name);
-  add('rate', '射速', (1 / fi).toFixed(1) + ' 发/秒', '射击间隔 ' + Math.round(fi * 1000) + ' 毫秒');
-  add('reload', '换弹时间', rd.toFixed(2) + ' 秒', '当前武器换弹耗时');
+  add('mag', '弹匣容量', magText, magSub);
+  add('rate', '射速', (1 / fi).toFixed(1) + rateUnit, rateSub);
+  add('reload', '换弹时间', rdText, rdSub);
   add('speed', '移动速度', pct(spd), '步速 ' + (WALK * spd).toFixed(1) + ' / 疾跑 ' + (SPRINT * spd).toFixed(1) + ' 米/秒');
   add('gold', '金币获取', pct(goldMul), '金币倍率 ×' + goldMul.toFixed(2));
   add('regen', '生命回复', S.regen.toFixed(1) + ' /秒',
@@ -7586,13 +7657,17 @@ function resetPlayerMods() {
   pendingSectorAdvance = false;
   rewardSource = 'sector';
   perkChoices = [];
-  // 商店 / 金币 / 双槽武器重置：初始主武器 AK47 + 副武器 M9 手枪
+  // 商店 / 金币 / 四槽武器重置：初始主武器 AK47 / 副武器 M9 手枪 / 战术匕首 / 破片手雷
   gold = 0;
   goldEarned = 0;
-  ownedWeapons = { ak47: true, m9: true };
+  ownedWeapons = { ak47: true, m9: true, knife: true, frag: true };
   ownedAffixWeapons = {};     // 清空已拾取的词缀武器库
-  slotWeapon = ['ak47', 'm9'];
-  slotAffix = [null, null];   // 清空词缀武器（FEATURES.affixDrops）
+  slotWeapon = ['ak47', 'm9', 'knife', 'frag'];
+  slotAffix = [null, null, null, null];   // 清空词缀武器（FEATURES.affixDrops）
+  for (let i = 0; i < throwRecharge.length; i++) throwRecharge[i] = 0;
+  swingT = 0;
+  throwAnimT = 0;
+  clearThrows();
   pendingWeaponPick = null;
   pendingWeaponPickQueue = [];
   if (weaponPickScreen) weaponPickScreen.classList.add('hidden');
@@ -7882,7 +7957,7 @@ function buyShopUpgrade() {
   presentPerkCards();
 }
 
-// 渲染补给商店：FEATURES.shopUpgrades 开启时顶部追加「随机强化」购买卡，其后为主武器 / 副武器两组卡片
+// 渲染补给商店：FEATURES.shopUpgrades 开启时顶部追加「随机强化」购买卡，其后为主武器 / 副武器 / 近战 / 投掷四组卡片
 function renderShop() {
   if (!shopListEl) return;
   if (shopTitleEl) setText(shopTitleEl, featOn('shopUpgrades') ? '补给商店' : '武器商店');
@@ -7903,7 +7978,9 @@ function renderShop() {
   }
   const groups = [
     { slot: 'primary', idx: 0, title: '主武器 · PRIMARY' },
-    { slot: 'secondary', idx: 1, title: '副武器 · SECONDARY' }
+    { slot: 'secondary', idx: 1, title: '副武器 · SECONDARY' },
+    { slot: 'melee', idx: 2, title: '近战武器 · MELEE' },
+    { slot: 'throwable', idx: 3, title: '投掷武器 · THROWABLE' }
   ];
   for (let gi = 0; gi < groups.length; gi++) {
     const grp = groups[gi];
@@ -7921,7 +7998,12 @@ function renderShop() {
       else if (owned) btn = '<button class="sc-btn" data-act="equip" data-id="' + w.id + '">装备</button>';
       else if (gold >= w.price) btn = '<button class="sc-btn buy" data-act="buyweapon" data-id="' + w.id + '">购买 · ' + w.price + ' 金币</button>';
       else btn = '<button class="sc-btn" disabled>金币不足 · ' + w.price + '</button>';
-      const st = '伤害 ' + w.body + ' / ' + w.head + ' · 弹匣 ' + weaponMax(wi) + ' · 射速 ' + (1 / w.fireRate).toFixed(1) + '/s';
+      const wk = weaponKind(w);
+      const st = wk === 'melee'
+        ? ('伤害 ' + w.body + ' · 范围 ' + w.range.toFixed(1) + 'm / ' + Math.round(w.arc * 180 / Math.PI) + '° · 挥速 ' + (1 / w.fireRate).toFixed(1) + '/s')
+        : wk === 'throwable'
+          ? ('伤害 ' + w.body + ' · 充能 ' + weaponMax(wi) + ' · 回充 ' + w.recharge + 's')
+          : ('伤害 ' + w.body + ' / ' + w.head + ' · 弹匣 ' + weaponMax(wi) + ' · 射速 ' + (1 / w.fireRate).toFixed(1) + '/s');
       // 已拾取的词缀武器（FEATURES.affixDrops）：列出每件词缀并可直接切换装备
       let affixLine = '';
       for (let ai = 0; ai < affixIds.length; ai++) {
@@ -8412,6 +8494,7 @@ function animate() {
     updateWeapon(dt);
     updateEnemies(dt);
     updateProjectiles(dt);
+    updateThrows(dt);
     updatePickups(dt);
     if (state !== 'playing') { renderer.render(scene, camera); return; }   // 拾取词缀武器弹出选择界面：暂停本帧后续战斗更新
     updateLevelFlow(dt);
@@ -8444,6 +8527,9 @@ let joyStartY = 0;
 let lookPid = -1;                 // 当前拖动视角的手指 pointerId
 let lookLX = 0;                   // 上一次视角拖动坐标
 let lookLY = 0;
+let firePid = -1;                 // 按住开火按钮的手指 pointerId（按住时滑动同样可转视角）
+let fireLX = 0;                   // 开火按钮上的上一次滑动坐标
+let fireLY = 0;
 
 const touchLookEl = $('touch-look');
 const touchJoyEl = $('touch-joy');
@@ -8639,6 +8725,7 @@ function resetTouchState() {
   joyY = 0;
   joyPid = -1;
   lookPid = -1;
+  firePid = -1;
   if (touchJoyKnob) touchJoyKnob.style.transform = '';
   if (touchFireEl) touchFireEl.classList.remove('on');
   if (touchJumpEl) touchJumpEl.classList.remove('on');
@@ -8728,15 +8815,22 @@ touchLookEl.addEventListener('pointerup', lookEnd);
 touchLookEl.addEventListener('pointercancel', lookEnd);
 touchLookEl.addEventListener('lostpointercapture', lookEnd);
 
-// ---- 开火按钮：按住连续射击（点按瞬间立即开一枪，逻辑与键鼠 mousedown 一致） ----
-function touchReleaseFire() {
+// ---- 开火按钮：按住连续射击（点按瞬间立即开一枪，逻辑与键鼠 mousedown 一致）；
+//      按住期间在按钮上滑动同样可以转动视角（与右半屏拖动共用手感） ----
+function touchReleaseFire(e) {
+  if (e && e.pointerId !== undefined && firePid !== -1 && e.pointerId !== firePid) return;
+  firePid = -1;
   touchFire = false;
   touchFireEl.classList.remove('on');
 }
 touchFireEl.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   if (state !== 'playing') return;
+  if (firePid !== -1) return;
   sfx.init();
+  firePid = e.pointerId;
+  fireLX = e.clientX;
+  fireLY = e.clientY;
   capturePointer(touchFireEl, e.pointerId);
   touchFire = true;
   touchFireEl.classList.add('on');
@@ -8748,6 +8842,18 @@ touchFireEl.addEventListener('pointerdown', function (e) {
       startReload();
     }
   }
+});
+touchFireEl.addEventListener('pointermove', function (e) {
+  if (e.pointerId !== firePid) return;
+  e.preventDefault();
+  if (state !== 'playing') return;
+  const dx = e.clientX - fireLX;
+  const dy = e.clientY - fireLY;
+  fireLX = e.clientX;
+  fireLY = e.clientY;
+  yaw -= dx * TOUCH_LOOK_SENS;
+  pitch -= dy * TOUCH_LOOK_SENS;
+  pitch = clamp(pitch, -TOUCH_LOOK_LIMIT, TOUCH_LOOK_LIMIT);
 });
 touchFireEl.addEventListener('pointerup', touchReleaseFire);
 touchFireEl.addEventListener('pointercancel', touchReleaseFire);
@@ -9098,10 +9204,10 @@ window.addEventListener('keydown', function (e) {
   keys[e.code] = true;
   if (state === 'playing' && e.code === 'KeyR') startReload();
   if (state === 'playing' && e.code === 'KeyE') tryDash();   // 主动冲刺（FEATURES.dash）
-  // 武器切换（FEATURES.weapons）：Q = 主/副武器来回切；1 = 主武器；2 = 副武器
+  // 武器切换（FEATURES.weapons）：Q / 滚轮循环切换；1 主武器 / 2 副武器 / 3 近战 / 4 投掷
   if (state === 'playing' && FEATURES.weapons) {
     if (e.code === 'KeyQ') cycleWeapon(1);
-    else if (e.code === 'Digit1' || e.code === 'Digit2') {
+    else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4') {
       switchWeapon(parseInt(e.code.slice(5), 10) - 1);
     }
   }
@@ -9230,10 +9336,10 @@ sceneBtns.forEach(function (btn) {
 updateSceneHint();
 applySceneTheme();
 
-// 自动攻击开关（暂停菜单）：自动转向最近的可见敌人并开火，偏好写入 localStorage（neon_autoattack）
+// 自动射击开关（暂停菜单）：枪械沿当前准星持续开火（不自动寻敌 / 不锁视角），偏好写入 localStorage（neon_autoattack）
 function updateAutoAttackBtn() {
   if (!autoAttackBtn) return;
-  autoAttackBtn.textContent = '自动攻击：' + (autoAttackOn ? '开' : '关');
+  autoAttackBtn.textContent = '自动射击：' + (autoAttackOn ? '开' : '关');
   autoAttackBtn.classList.toggle('sel', autoAttackOn);
 }
 try { autoAttackOn = localStorage.getItem('neon_autoattack') === '1'; } catch (e) {}
