@@ -2661,6 +2661,7 @@ function sparkMat(color) {
 let state = 'menu';
 let levelIndex = 0;
 let levelState = 'fight';
+let sectorClearRewarded = false;
 // ==================== 武器配置（FEATURES.weapons：按 Q / 滚轮 / 1 2 3 4 切换武器） ====================
 // 每把武器字段说明（改数值调手感，关闭 weapons 开关时只用第 1 把火麒麟）：
 //   三把武器外观原型：1 火麒麟（AK-47 火麒麟）/ 2 雷神（M4A1-雷神）/ 3 毁灭大炮（巴雷特-毁灭）
@@ -3180,10 +3181,17 @@ function riskSpawnSpot(rr, idx) {
 
 function tryActivateRiskRoom() {
   if (!featOn('riskRooms') || !riskRoom || riskRoom.activated || riskRoom.done) return false;
-  if (state !== 'playing' || levelState !== 'fight') return false;
+  if (state !== 'playing' || (levelState !== 'fight' && levelState !== 'cleared')) return false;
   const rr = riskRoom;
   if (Math.hypot(player.x - rr.x, player.z - rr.z) > RISK_INTERACT_RADIUS) return false;
   rr.activated = true;
+  if (levelState === 'cleared') {
+    // 清关后仍可进入可选风险房：收起「继续」按钮并恢复战斗状态，区域清空奖励不重复结算
+    levelState = 'fight';
+    hideContinueBtn();
+    updateObjective();
+    if (!touchEnabled) requestLock();
+  }
   const def = RISK_ROOM_DEFS[rr.type];
   spawnRing(new THREE.Vector3(rr.x, 0.1, rr.z), rr.type === 'elite' ? 0xff5340 : 0xffd75e);
   spawnFlash(new THREE.Vector3(rr.x, 1.1, rr.z), rr.type === 'elite' ? 0xff5340 : 0xffd75e, 5.5);
@@ -3254,7 +3262,7 @@ function updateRiskRoom(dt) {
     if (rr.beamMat) rr.beamMat.opacity = 0.14 + 0.08 * Math.sin(rr.t * 3.4);
     if (rr.baseMat) rr.baseMat.opacity = 0.62 + 0.2 * Math.sin(rr.t * 2.7);
   }
-  if (!rr.activated && !rr.done && state === 'playing' && levelState === 'fight' && touchEnabled &&
+  if (!rr.activated && !rr.done && state === 'playing' && (levelState === 'fight' || levelState === 'cleared') && touchEnabled &&
       Math.hypot(player.x - rr.x, player.z - rr.z) <= RISK_TOUCH_RADIUS) {
     tryActivateRiskRoom();
   }
@@ -3276,7 +3284,7 @@ function updateRiskRoomHUD() {
     txt = '风险房 · ' + def.name + ' — 剩余 ' + rr.enemiesLeft + (rr.type === 'elite' ? ' 精英' : ' 守卫');
   } else {
     const base = rr.type === 'elite' ? '击败 2 名精英获得奖励三选一' : '开启后击败守卫领取金币与补给';
-    const near = state === 'playing' && levelState === 'fight' && Math.hypot(player.x - rr.x, player.z - rr.z) <= RISK_INTERACT_RADIUS;
+    const near = state === 'playing' && (levelState === 'fight' || levelState === 'cleared') && Math.hypot(player.x - rr.x, player.z - rr.z) <= RISK_INTERACT_RADIUS;
     const how = touchEnabled ? '走近自动开启' : (near ? '按 F 开启' : '靠近后按 F 开启');
     txt = '风险房 · ' + def.name + ' — ' + base + ' · ' + how;
   }
@@ -7812,13 +7820,19 @@ function activatePortal() {
   levelState = 'cleared';
   // 不再激活传送门：击杀全部敌人后在屏幕右侧显示「继续」按钮，点击进入下一关
   if (portal){ portal.active = false; if (portal.group) portal.group.visible = false; }
-  addScore(250);   // 清空本区域的奖励分
-  // 清空区域额外奖励金币（越深越多；受关卡词缀「重甲」/ 黑市契约 clearGold 与金库房间 VAULT_GOLD_MUL 影响，经典模式恒为 1 倍）
-  const clearGold = Math.round((LEVEL_GROWTH.clearGoldBase + levelIndex * LEVEL_GROWTH.clearGoldStep) * modMul('clearGold') * (featOn('specialRooms') && specialRoom === 'vault' ? VAULT_GOLD_MUL : 1));
-  if (FEATURES.gold) addGold(clearGold);
-  sfx.portalOn();
-  sfx.sectorClear();
-  announce('区域已清空', FEATURES.gold ? '击杀全部敌人 · 金币 +' + clearGold : '击杀全部敌人');
+  if (!sectorClearRewarded) {
+    sectorClearRewarded = true;
+    addScore(250);   // 清空本区域的奖励分
+    // 清空区域额外奖励金币（越深越多；受关卡词缀「重甲」/黑市契约 clearGold 与金库房间 VAULT_GOLD_MUL 影响，经典模式恒为 1 倍）
+    const clearGold = Math.round((LEVEL_GROWTH.clearGoldBase + levelIndex * LEVEL_GROWTH.clearGoldStep) * modMul('clearGold') * (featOn('specialRooms') && specialRoom === 'vault' ? VAULT_GOLD_MUL : 1));
+    if (FEATURES.gold) addGold(clearGold);
+    sfx.portalOn();
+    sfx.sectorClear();
+    announce('区域已清空', FEATURES.gold ? '击杀全部敌人 · 金币 +' + clearGold : '击杀全部敌人');
+  } else {
+    sfx.portalOn();
+    announce('风险房已肃清', '点击右侧「继续」进入下一关');
+  }
   updateObjective();
   releasePointerLock();   // 释放鼠标指针锁定，才能点击右侧「继续」按钮
   showContinueBtn();
@@ -7908,6 +7922,7 @@ function beginLevel(i, heal, fromTransition, inPlace) {
   mouseDown = false;
   resetTouchState();   // 清空触屏输入（开火/跳跃/摇杆/视角拖动），防止切关后按键"粘住"
   spawnQueue = shuffle(def.enemies.slice());
+  sectorClearRewarded = false;
   // 关卡词缀 / 特殊房间（FEATURES.sectorMods / specialRooms）：经典模式下均为 null，不消耗随机数、不改动队列
   sectorMod = rollSectorMod(i);
   specialRoom = rollSpecialRoom(i);
@@ -8421,7 +8436,7 @@ function dmgPop(worldPos, amount, head, cls) {
   el.__gen = (el.__gen || 0) + 1;
   const gen = el.__gen;
   el.className = 'dmg-pop' + (head ? ' head' : '') + (cls ? ' ' + cls : '') + (critUp ? ' critx' : '');
-  el.textContent = String(amount);
+  el.textContent = String(typeof amount === 'number' ? Math.max(1, Math.round(amount)) : amount);
   el.style.left = x.toFixed(1) + 'px';
   el.style.top = y.toFixed(1) + 'px';
   dmgLayerEl.appendChild(el);   // 已在 DOM 中时会被移动到末尾，保证新飘字显示在最上层
