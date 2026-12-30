@@ -932,6 +932,7 @@ const FEATURES = {
   cardStyles: true,       // 新增: 奖励卡流派标签、流派加权与投掷/近战专精卡
   tactics: true,          // 新增: 敌人前摇预警、弱点破绽与 Boss 阶段转换
   touchSettings: true,    // 新增: 触屏辅助瞄准开关、灵敏度调节与布局方案保存
+  statsPanel: true,       // 新增: 暂停面板「属性总览」按钮（置顶按钮展开）；开启后左上角不显示已获强化 / 套装 / 契约词条
 };
 // 新增玩法统一判定：功能开关开启且非 ?plain=1 经典模式时生效（运行时切换 FEATURES.xxx 也会即时生效）
 function featOn(name) { return !!FEATURES[name] && !PLAIN_MODE; }
